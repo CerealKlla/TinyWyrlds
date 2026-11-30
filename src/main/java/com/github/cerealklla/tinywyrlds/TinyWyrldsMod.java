@@ -101,6 +101,14 @@ public class TinyWyrldsMod {
         // WyrldRecipeStorage#migrateLegacyTunnelRecipes's own doc. Mod-init time rather than any
         // server-lifecycle event specifically avoids racing whichever stage AutoModpack itself
         // hooks its own "generate-modpack-on-start" behavior to.
+        // Dedicated server only (2026-11-30): common setup also runs on every player's game, and these
+        // rewrite files under the game folder -- on a client those were AutoModpack-managed copies, so
+        // rewriting them at launch invalidated a pending update ("Captured source changed") and forced
+        // players to download each update twice (confirmed from a client log). Clients never use this
+        // data; dungeon generation is server-side.
+        if (!net.neoforged.fml.loading.FMLEnvironment.getDist().isDedicatedServer()) {
+            return;
+        }
         com.github.cerealklla.tinywyrlds.wyrldprint.recipe.WyrldRecipeStorage.get().migrateLegacyTunnelRecipes();
         // The HasMobs/MobFree Tags were retired 2026-11-30 in favor of WyrldRecipe#hasMobs -- strip
         // them from every saved recipe and WyrldPrint once, here, for the same AutoModpack reason.
