@@ -188,6 +188,48 @@ class TunnelShapeAccuracyTest {
         return doors;
     }
 
+    /** Writes one generated layout per Production group as JSON (real doors, every piece's
+     *  footprint, each door's exit) for visual review -- only when {@code -Ptunnel.dump=<file>}. */
+    @Test
+    void dumpLayoutsForReview() throws Exception {
+        String out = System.getProperty("tunnel.dump");
+        if (out == null || out.isEmpty()) {
+            return;
+        }
+        List<WyrldPrintRecord> prints = withTags(loadPrints(), SEWER_TAGS);
+        StringBuilder json = new StringBuilder("[");
+        for (int g = 0; g < PRODUCTION_GROUPS.length; g++) {
+            List<double[]> doors = parseGroup(PRODUCTION_GROUPS[g]);
+            ShapedTunnelPlanner.Result r = ShapedTunnelPlanner.plan(prints, doors, new Random(7 + g));
+            double[] eval = evaluate(doors, r);
+            json.append(g == 0 ? "" : ",").append("{\"group\":").append(g)
+                    .append(",\"worst\":").append(eval[0]).append(",\"scale\":").append(eval[1]).append(",\"doors\":[");
+            for (int i = 0; i < doors.size(); i++) {
+                json.append(i == 0 ? "" : ",").append("[").append(doors.get(i)[0]).append(",").append(doors.get(i)[1]).append("]");
+            }
+            json.append("],\"exits\":[");
+            for (int i = 0; i < doors.size(); i++) {
+                ShapedTunnelPlanner.Placed e = r.entranceByDoor()[i];
+                json.append(i == 0 ? "" : ",").append("[").append(e.spawnF()).append(",").append(e.spawnL()).append("]");
+            }
+            json.append("],\"pieces\":[");
+            for (int i = 0; i < r.placed().size(); i++) {
+                ShapedTunnelPlanner.Placed p = r.placed().get(i);
+                json.append(i == 0 ? "" : ",").append("[").append(p.minF()).append(",").append(p.minL()).append(",")
+                        .append(p.maxF()).append(",").append(p.maxL()).append(",\"").append(p.shape.record.type().name()).append("\",")
+                        .append(p.shape.points.size()).append("]");
+            }
+            json.append("],\"stubs\":[");
+            for (int i = 0; i < r.leftovers().size(); i++) {
+                ShapedTunnelPlanner.Open o = r.leftovers().get(i);
+                json.append(i == 0 ? "" : ",").append("[").append(o.f()).append(",").append(o.l()).append("]");
+            }
+            json.append("]}");
+        }
+        json.append("]");
+        Files.writeString(Path.of(out), json.toString());
+    }
+
     @Test
     void productionDoorGroupsKeepTheirShape() throws Exception {
         List<WyrldPrintRecord> prints = withTags(loadPrints(), SEWER_TAGS);

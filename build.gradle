@@ -100,7 +100,7 @@ tasks.named('test', Test) {
     // TunnelShapeAccuracyTest: the real Production WyrldPrints it loads, plus optional run-count
     // overrides (-Ptunnel.runs=N etc.) for longer offline accuracy sweeps.
     systemProperty 'tunnel.prints', file('src/test/resources/tunnelprints').absolutePath
-    ['tunnel.runs', 'tunnel.layouts', 'tunnel.layoutRuns', 'tunnel.debug', 'tunnel.only'].each { k ->
+    ['tunnel.runs', 'tunnel.layouts', 'tunnel.layoutRuns', 'tunnel.debug', 'tunnel.only', 'tunnel.dump'].each { k ->
         if (project.hasProperty(k)) {
             systemProperty k, project.property(k)
         }
