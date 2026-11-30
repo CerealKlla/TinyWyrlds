@@ -333,9 +333,10 @@ public final class TinyWyrlds {
     /** Where a quest can be pinned down inside one generated Wyrld instance of a sewer.
      *  @param floorDepth 0 = the sewer itself, 1+ = floors below a Dungeon Entrance.
      *  @param spots ENEMY marker positions stamped there (the dungeon's own mob spots), else its arrival spots.
-     *  @param minCorner/@param maxCornerExclusive the instance's whole allocated footprint, full height. */
+     *  @param minCorner/@param maxCornerExclusive the instance's whole allocated footprint, full height.
+     *  @param exitPortals every exit portal cell there (the ways back up). */
     public record SewerInstanceInfo(UUID instanceId, UUID sewerGroupId, int floorDepth, List<BlockPos> spots,
-                                    BlockPos minCorner, BlockPos maxCornerExclusive) {
+                                    BlockPos minCorner, BlockPos maxCornerExclusive, List<BlockPos> exitPortals) {
     }
 
     /** Every sewer this server knows about. Includes sewers placed before this registry existed once
@@ -385,6 +386,6 @@ public final class TinyWyrlds {
         List<BlockPos> spots = !instance.sewer().enemySpots().isEmpty() ? instance.sewer().enemySpots() : instance.tunnelSpawns();
         com.github.cerealklla.tinywyrlds.space.FreeRect rect = instance.fullRect();
         return new SewerInstanceInfo(instance.id(), instance.sewer().rootTunnelGroup().orElseThrow(), instance.sewer().floorDepth(), spots,
-                new BlockPos(rect.x1(), 0, rect.z1()), new BlockPos(rect.x2(), 2032, rect.z2()));
+                new BlockPos(rect.x1(), 0, rect.z1()), new BlockPos(rect.x2(), 2032, rect.z2()), instance.sewer().exitPortals());
     }
 }

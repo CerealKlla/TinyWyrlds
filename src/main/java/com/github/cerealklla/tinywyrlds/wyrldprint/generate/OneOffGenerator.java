@@ -1324,7 +1324,8 @@ public final class OneOffGenerator {
                         p.originForward(), p.originLateral(), p.originY()))
                 .toList();
         WyrldInstanceRecord finalInstance = instance.withExitBindings(bindings).withTunnelSpawns(spawns).withPlacements(savedPlacements)
-                .withSewer(instance.sewer().withStamped(dungeonEntranceCount, enemySpots));
+                .withSewer(instance.sewer().withStamped(dungeonEntranceCount, enemySpots,
+                        exitCellsPerAnchor.stream().flatMap(List::stream).toList()));
         com.github.cerealklla.tinywyrlds.space.WyrldSpaceData.get(server).putInstance(finalInstance);
 
         return new TunnelGenerateResult(finalInstance, spawns);
@@ -1772,7 +1773,7 @@ public final class OneOffGenerator {
                         p.originForward(), p.originLateral(), p.originY()))
                 .toList();
         WyrldInstanceRecord finalInstance = instance.withPlacements(savedPlacements)
-                .withSewer(instance.sewer().withStamped(dungeonEntranceCount, enemySpots));
+                .withSewer(instance.sewer().withStamped(dungeonEntranceCount, enemySpots, exitPortalCells));
         com.github.cerealklla.tinywyrlds.space.WyrldSpaceData.get(server).putInstance(finalInstance);
 
         return new GenerateResult(finalInstance, spawnPoints, dungeonId, spawnedEnemyIds);
