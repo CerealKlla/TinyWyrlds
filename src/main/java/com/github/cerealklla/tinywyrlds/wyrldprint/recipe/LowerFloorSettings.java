@@ -27,34 +27,44 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
  * branch. User's pick: a per-recipe chance ("option 3", the mix).</li>
  * </ul>
  */
-public record LowerFloorSettings(List<List<String>> tagProgressions, double sharedFloorChance) {
+public record LowerFloorSettings(List<List<String>> tagProgressions, double sharedFloorChance, double depthPerBlock) {
 
     public static final double PROGRESS_CHANCE = 0.5;
     public static final double DEFAULT_SHARED_FLOOR_CHANCE = 0.5;
-    public static final LowerFloorSettings DEFAULT = new LowerFloorSettings(List.of(), DEFAULT_SHARED_FLOOR_CHANCE);
+    /** A Tunnel's floor count per block of its own longest dimension -- explicit user spec, 2026-11-30:
+     *  "2% of the parent sewer's longest dimension". Only Tunnel recipes use it (see {@code
+     *  generate.OneOffGenerator.DepthRule}); 0 turns Dungeon Entrances off for that Tunnel. */
+    public static final double DEFAULT_DEPTH_PER_BLOCK = 0.02;
+    public static final LowerFloorSettings DEFAULT = new LowerFloorSettings(List.of(), DEFAULT_SHARED_FLOOR_CHANCE, DEFAULT_DEPTH_PER_BLOCK);
 
     public static final MapCodec<LowerFloorSettings> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.STRING.listOf().listOf().optionalFieldOf("tag_progressions", List.of()).forGetter(LowerFloorSettings::tagProgressions),
-            Codec.doubleRange(0.0, 1.0).optionalFieldOf("shared_floor_chance", DEFAULT_SHARED_FLOOR_CHANCE).forGetter(LowerFloorSettings::sharedFloorChance)
+            Codec.doubleRange(0.0, 1.0).optionalFieldOf("shared_floor_chance", DEFAULT_SHARED_FLOOR_CHANCE).forGetter(LowerFloorSettings::sharedFloorChance),
+            Codec.doubleRange(0.0, 1.0).optionalFieldOf("depth_per_block", DEFAULT_DEPTH_PER_BLOCK).forGetter(LowerFloorSettings::depthPerBlock)
     ).apply(i, LowerFloorSettings::new));
 
     public LowerFloorSettings {
         tagProgressions = tagProgressions.stream().map(List::copyOf).toList();
         sharedFloorChance = Math.max(0.0, Math.min(1.0, sharedFloorChance));
+        depthPerBlock = Math.max(0.0, Math.min(1.0, depthPerBlock));
     }
 
     public LowerFloorSettings withProgressionAdded(List<String> chain) {
         List<List<String>> next = new ArrayList<>(tagProgressions);
         next.add(List.copyOf(chain));
-        return new LowerFloorSettings(next, sharedFloorChance);
+        return new LowerFloorSettings(next, sharedFloorChance, depthPerBlock);
     }
 
     public LowerFloorSettings withoutProgressions() {
-        return new LowerFloorSettings(List.of(), sharedFloorChance);
+        return new LowerFloorSettings(List.of(), sharedFloorChance, depthPerBlock);
     }
 
     public LowerFloorSettings withSharedFloorChance(double chance) {
-        return new LowerFloorSettings(tagProgressions, chance);
+        return new LowerFloorSettings(tagProgressions, chance, depthPerBlock);
+    }
+
+    public LowerFloorSettings withDepthPerBlock(double perBlock) {
+        return new LowerFloorSettings(tagProgressions, sharedFloorChance, perBlock);
     }
 
     /** One level's worth of progression: each chain rolls {@code roll} against {@link
@@ -69,10 +79,25 @@ public record LowerFloorSettings(List<List<String>> tagProgressions, double shar
                 continue;
             }
             if (roll.getAsDouble() < PROGRESS_CHANCE) {
-                result.set(result.indexOf(chain.get(at)), chain.get(at + 1));
+                String next = chain.get(at + 1);
+                if (isNoTag(next)) {
+                    result.remove(chain.get(at)); // "-> null": the tag is dropped entirely.
+                } else {
+                    result.set(result.indexOf(chain.get(at)), next);
+                }
             }
         }
         return List.copyOf(result);
+    }
+
+    /** A chain may end in {@code null} -- explicit user request, 2026-11-30 ("CitySewer -> Tunnel ->
+     *  null"): the last step removes the tag instead of replacing it. Once removed, the chain is done
+     *  (nothing of it is present any more), and the step-back never needs to restore it -- fewer
+     *  required tags only ever lets MORE pieces match. Only valid as a chain's final entry. */
+    public static final String NO_TAG = "null";
+
+    public static boolean isNoTag(String chainEntry) {
+        return NO_TAG.equalsIgnoreCase(chainEntry);
     }
 
     /** The step-back fallback (user's pick, 2026-11-30): undoes ONE progression step -- on whichever

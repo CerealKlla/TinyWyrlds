@@ -28,6 +28,18 @@ class LowerFloorSettingsTest {
     }
 
     @Test
+    void aNullStepDropsTheTagAndStopsTheChain() {
+        LowerFloorSettings theme = LowerFloorSettings.DEFAULT.withProgressionAdded(List.of("CitySewer", "Tunnel", "null"));
+        List<String> sewer = List.of("Human", "WellLit", "CitySewer"); // the real sewer recipes' tags
+        List<String> once = theme.progress(sewer, () -> 0.1);
+        assertEquals(List.of("Human", "WellLit", "Tunnel"), once);
+        List<String> twice = theme.progress(once, () -> 0.1);
+        assertEquals(List.of("Human", "WellLit"), twice);
+        assertEquals(twice, theme.progress(twice, () -> 0.1)); // chain finished
+        assertEquals(Optional.of(sewer), theme.stepBack(once));
+    }
+
+    @Test
     void chainsStopAtTheirLastTag() {
         List<String> bottom = List.of("CitySewer", "Tunnel", "Natural", "Dark");
         assertEquals(bottom, SEWER.progress(bottom, () -> 0.0));

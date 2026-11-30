@@ -173,6 +173,12 @@ public final class DebugCommands {
                                 .then(Commands.argument("name", StringArgumentType.word())
                                         .executes(ctx -> clearRecipeProgressions(ctx.getSource(),
                                                 StringArgumentType.getString(ctx, "name")))))
+                        .then(Commands.literal("setdepthpercent")
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .then(Commands.argument("percent", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0, 100.0))
+                                                .executes(ctx -> setRecipeDepthPercent(ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "name"),
+                                                        com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "percent"))))))
                         .then(Commands.literal("setsharedchance")
                                 .then(Commands.argument("name", StringArgumentType.word())
                                         .then(Commands.argument("chance", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0, 1.0))
@@ -543,10 +549,19 @@ public final class DebugCommands {
             source.sendFailure(Component.literal("No WyrldRecipe named '" + name + "'."));
             return 0;
         }
-        java.util.List<String> chain = java.util.Arrays.stream(tagsText.split("\s*(->|,|\s)\s*"))
+        java.util.List<String> parsed = java.util.Arrays.stream(tagsText.split("\s*(->|,|\s)\s*"))
                 .map(String::trim).filter(s -> !s.isEmpty()).toList();
-        if (chain.size() < 2) {
+        if (parsed.size() < 2) {
             source.sendFailure(Component.literal("A progression needs at least two tags, e.g. \"WellLit SemiDark Dark\"."));
+            return 0;
+        }
+        java.util.List<String> chain = parsed.stream()
+                .map(t -> com.github.cerealklla.tinywyrlds.wyrldprint.recipe.LowerFloorSettings.isNoTag(t)
+                        ? com.github.cerealklla.tinywyrlds.wyrldprint.recipe.LowerFloorSettings.NO_TAG : t)
+                .toList();
+        int noTagAt = chain.indexOf(com.github.cerealklla.tinywyrlds.wyrldprint.recipe.LowerFloorSettings.NO_TAG);
+        if (noTagAt >= 0 && noTagAt != chain.size() - 1 || noTagAt == 0) {
+            source.sendFailure(Component.literal("\"null\" (drop the tag) can only be the last step of a progression, e.g. \"CitySewer -> Tunnel -> null\"."));
             return 0;
         }
         WyrldRecipeStorage.get().save(recipe.withLowerFloors(recipe.lowerFloors().withProgressionAdded(chain)));
@@ -562,6 +577,20 @@ public final class DebugCommands {
         }
         WyrldRecipeStorage.get().save(recipe.withLowerFloors(recipe.lowerFloors().withoutProgressions()));
         source.sendSuccess(() -> Component.literal("Cleared every tag progression on " + name + "."), false);
+        return 1;
+    }
+
+    /** Tunnel floor count (2026-11-30): floors below = this % of the generated Tunnel's longest dimension,
+     *  rounded (default 2). 0 turns Dungeon Entrances off for this Tunnel. */
+    private static int setRecipeDepthPercent(CommandSourceStack source, String name, double percent) {
+        WyrldRecipe recipe = WyrldRecipeStorage.get().load(name).orElse(null);
+        if (recipe == null) {
+            source.sendFailure(Component.literal("No WyrldRecipe named '" + name + "'."));
+            return 0;
+        }
+        WyrldRecipeStorage.get().save(recipe.withLowerFloors(recipe.lowerFloors().withDepthPerBlock(percent / 100.0)));
+        source.sendSuccess(() -> Component.literal("Set " + name + "'s floor depth to " + percent + "% of its longest dimension"
+                + (recipe.tunnel() ? "." : " -- note this only applies to Tunnel recipes; ordinary dungeons use setmaxdepth.")), false);
         return 1;
     }
 
@@ -600,7 +629,8 @@ public final class DebugCommands {
         }
         WyrldRecipeStorage.get().save(recipe.withMaxDungeonDepth(depth));
         source.sendSuccess(() -> Component.literal("Set " + name + "'s MaxDungeonDepth to " + depth
-                + (depth > 0 ? " -- newly generated layouts may now include a Dungeon Entrance." : " -- no Dungeon Entrances will generate.")), false);
+                + (depth > 0 ? " -- newly generated layouts may now include a Dungeon Entrance." : " -- no Dungeon Entrances will generate.")
+                + (recipe.tunnel() ? " (Note: this is a Tunnel -- its floor count is derived from its size; use setdepthpercent.)" : "")), false);
         return 1;
     }
 

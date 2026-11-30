@@ -683,7 +683,7 @@ public final class OneOffGenerator {
      *     ENTRANCE genuinely never finds anywhere left to attach.
      */
     private static TunnelPlanResult planTunnelPlacements(int roomCount, List<String> requiredTags, int entranceCount) {
-        return planTunnelPlacements(roomCount, requiredTags, entranceCount, null, 0);
+        return planTunnelPlacements(roomCount, requiredTags, entranceCount, null, DepthRule.fixed(0));
     }
 
     /** @param dests real-world door positions, one per required entrance, in the exact order
@@ -692,8 +692,7 @@ public final class OneOffGenerator {
      *  arrangement, rather than being placed with no regard for it at all. {@code null} (or a size
      *  mismatch) falls straight through to the original shape-blind algorithm below, same as before
      *  this parameter existed. */
-    private static TunnelPlanResult planTunnelPlacements(int roomCount, List<String> requiredTags, int entranceCount, List<GlobalPos> dests, int maxDungeonDepth) {
-        List<WyrldPrintRecord> dungeonEntrances = dungeonEntrancePool(requiredTags, maxDungeonDepth);
+    private static TunnelPlanResult planTunnelPlacements(int roomCount, List<String> requiredTags, int entranceCount, List<GlobalPos> dests, DepthRule depthRule) {
         List<WyrldPrintRecord> rooms = WyrldPrintStorage.get().listAll().stream()
                 .filter(r -> r.type() == WyrldPrintType.ROOM).filter(r -> matchesTags(r, requiredTags)).toList();
         List<WyrldPrintRecord> connectors = WyrldPrintStorage.get().listAll().stream()
@@ -725,7 +724,7 @@ public final class OneOffGenerator {
                         "OneOffGenerator: shape-preserving Tunnel plan -- {} piece(s), {} open stub(s), {} door(s), worst door offset {} cell(s) over a {}-cell span, {} ms",
                         shaped.placed().size(), shaped.leftovers().size(), entranceCount,
                         String.format("%.1f", shaped.maxError()), String.format("%.0f", shaped.span()), (System.nanoTime() - started) / 1_000_000);
-                return fromShapedPlan(shaped, endcapRooms, dungeonEntrances);
+                return fromShapedPlan(shaped, endcapRooms, requiredTags, depthRule);
             }
             com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info("OneOffGenerator: shape-preserving Tunnel plan failed -- falling back to the shape-blind algorithm.");
         }
@@ -836,6 +835,8 @@ public final class OneOffGenerator {
             return null; // genuinely nowhere left for every required entrance to attach -- can't call this a Tunnel.
         }
 
+        int dungeonDepth = depthRule.depthFor(placements);
+        List<WyrldPrintRecord> dungeonEntrances = dungeonEntrancePool(requiredTags, dungeonDepth);
         // Closing pass: identical to planPlacements' own -- every remaining open frontier gets a
         // 1-door endcap room instead of being left as a real, unused dead end.
         int closingBudget = Math.max(50, openFrontiers.size() * 30);
@@ -866,16 +867,18 @@ public final class OneOffGenerator {
         }
 
         Map<LocalPos, BlockState> doorSeals = sealUnresolvedFrontiers(unresolvedFrontiers, placements);
-        return new TunnelPlanResult(placements, entranceAnchors, doorSeals);
+        return new TunnelPlanResult(placements, entranceAnchors, doorSeals, dungeonDepth);
     }
 
     /** Converts a {@link ShapedTunnelPlanner} layout into this class's own plan shape, then runs the
      *  same closing pass (endcap rooms onto every open stub where one fits) and door-sealing pass
      *  every other Tunnel/dungeon path uses. */
     private static TunnelPlanResult fromShapedPlan(ShapedTunnelPlanner.Result shaped, List<WyrldPrintRecord> endcapRooms,
-                                                   List<WyrldPrintRecord> dungeonEntrances) {
+                                                   List<String> requiredTags, DepthRule depthRule) {
         ShapedConversion conversion = convertShaped(shaped);
         List<Placement> placements = conversion.placements();
+        int dungeonDepth = depthRule.depthFor(placements);
+        List<WyrldPrintRecord> dungeonEntrances = dungeonEntrancePool(requiredTags, dungeonDepth);
         Map<LocalPos, Boolean> occupied = conversion.occupied();
         List<Placement> entranceAnchors = conversion.anchors();
         List<Frontier> openStubs = conversion.openStubs();
@@ -897,7 +900,7 @@ public final class OneOffGenerator {
             occupied.putAll(cellStates(placed));
         }
         Map<LocalPos, BlockState> doorSeals = sealUnresolvedFrontiers(unresolvedFrontiers, placements);
-        return new TunnelPlanResult(placements, entranceAnchors, doorSeals);
+        return new TunnelPlanResult(placements, entranceAnchors, doorSeals, dungeonDepth);
     }
 
     /** A {@link ShapedTunnelPlanner} layout in this class's own terms: every placement, the
@@ -1048,10 +1051,10 @@ public final class OneOffGenerator {
                     "OneOffGenerator: shared floor '{}' -- skeleton of {} piece(s) for {} arrival room(s), worst arrival offset {} cell(s)",
                     recipe.name(), skeleton.placements().size(), doors.size(), String.format("%.1f", shaped.maxError()));
             List<Frontier> unresolved = growThenClose(skeleton.placements(), skeleton.openStubs(), skeleton.occupied(), pools, targetRooms, random);
-            plan = new TunnelPlanResult(skeleton.placements(), skeleton.anchors(), sealUnresolvedFrontiers(unresolved, skeleton.placements()));
+            plan = new TunnelPlanResult(skeleton.placements(), skeleton.anchors(), sealUnresolvedFrontiers(unresolved, skeleton.placements()), recipe.maxDungeonDepth());
         } else {
             com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info("OneOffGenerator: shared floor '{}' -- no shaped skeleton possible, using shape-blind growth", recipe.name());
-            plan = planTunnelPlacements(targetRooms, recipe.tags(), doors.size(), null, recipe.maxDungeonDepth());
+            plan = planTunnelPlacements(targetRooms, recipe.tags(), doors.size(), null, DepthRule.fixed(recipe.maxDungeonDepth()));
         }
         if (plan == null) {
             return null;
@@ -1135,8 +1138,41 @@ public final class OneOffGenerator {
         return doorSeals;
     }
 
+    /** {@code dungeonDepth} -- the MaxDungeonDepth this layout ran its Dungeon Entrance roll with (see
+     *  {@link DepthRule}); a Tunnel's is derived from its own size. */
     private record TunnelPlanResult(List<Placement> placements, List<Placement> entranceAnchors,
-                                     Map<LocalPos, BlockState> doorSeals) {
+                                     Map<LocalPos, BlockState> doorSeals, int dungeonDepth) {
+    }
+
+    /** How deep Dungeon Entrances may lead from a layout. Explicit user spec, 2026-11-30: a sewer's floor
+     *  count is "2% of the parent sewer's longest dimension", built into the code for every Tunnel rather
+     *  than set per recipe -- {@link #perBlock} computes it from the placed layout's longest horizontal
+     *  extent (rounded to the nearest floor) before the closing pass rolls for Dungeon Entrances, using
+     *  the recipe's own {@code depth_per_block} (default 0.02; 0 turns floors off). Ordinary dungeons and
+     *  lower floors use {@link #fixed} -- their recipe's own MaxDungeonDepth. */
+    private record DepthRule(int fixedDepth, double perBlock) {
+        static DepthRule fixed(int depth) {
+            return new DepthRule(Math.max(0, depth), -1);
+        }
+
+        static DepthRule perBlock(double perBlock) {
+            return new DepthRule(0, Math.max(0, perBlock));
+        }
+
+        int depthFor(List<Placement> placements) {
+            if (perBlock < 0 || placements.isEmpty()) {
+                return fixedDepth;
+            }
+            int minF = Integer.MAX_VALUE, maxF = Integer.MIN_VALUE, minL = Integer.MAX_VALUE, maxL = Integer.MIN_VALUE;
+            for (Placement placement : placements) {
+                int[] box = worldBoundingBox(placement);
+                minF = Math.min(minF, box[0]);
+                maxF = Math.max(maxF, box[1]);
+                minL = Math.min(minL, box[2]);
+                maxL = Math.max(maxL, box[3]);
+            }
+            return (int) Math.round(Math.max(maxF - minF, maxL - minL) * perBlock);
+        }
     }
 
     /** @param instance the generated Tunnel's own Wyrld, already persisted with its lifecycle and
@@ -1163,7 +1199,14 @@ public final class OneOffGenerator {
     public static TunnelGenerateResult generateTunnel(MinecraftServer server, WyrldRecipe recipe,
                                                         List<net.minecraft.core.GlobalPos> dests,
                                                         com.github.cerealklla.tinywyrlds.instance.WyrldLifecycle lifecycle) {
-        TunnelPlanResult plan = planTunnelPlacements(recipe.minRooms(), recipe.tags(), dests.size(), dests, recipe.maxDungeonDepth());
+        // A Tunnel's floor count comes from its own size (DepthRule's doc); the layout's derived depth
+        // then replaces the recipe's for this generation, so the Dungeon Entrance doors it links carry it.
+        DepthRule depthRule = recipe.tunnel() ? DepthRule.perBlock(recipe.lowerFloors().depthPerBlock()) : DepthRule.fixed(recipe.maxDungeonDepth());
+        TunnelPlanResult plan = planTunnelPlacements(recipe.minRooms(), recipe.tags(), dests.size(), dests, depthRule);
+        if (plan != null && plan.dungeonDepth() != recipe.maxDungeonDepth()) {
+            com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info("OneOffGenerator: Tunnel '{}' sized for {} dungeon floor(s) below", recipe.name(), plan.dungeonDepth());
+            recipe = recipe.withMaxDungeonDepth(plan.dungeonDepth());
+        }
         if (plan == null) {
             return null;
         }
