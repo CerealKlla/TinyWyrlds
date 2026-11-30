@@ -49,15 +49,18 @@ public final class WyrldSpaceData extends SavedData {
     // never needs enumerating by pair, only ever a single point lookup by the exact key a door
     // click already knows.
     private final Map<String, UUID> tunnelAssignments;
+    private final Map<UUID, TunnelGroupInfo> tunnelGroups;
 
     private WyrldSpaceData() {
-        this(WyrldSpaceAllocator.initialUniverse(List.of(WyrldPrintArea.RESERVED_BOUNDS)), Map.of(), Map.of());
+        this(WyrldSpaceAllocator.initialUniverse(List.of(WyrldPrintArea.RESERVED_BOUNDS)), Map.of(), Map.of(), Map.of());
     }
 
-    private WyrldSpaceData(List<FreeRect> freeRects, Map<UUID, WyrldInstanceRecord> instances, Map<String, UUID> tunnelAssignments) {
+    private WyrldSpaceData(List<FreeRect> freeRects, Map<UUID, WyrldInstanceRecord> instances, Map<String, UUID> tunnelAssignments,
+                           Map<UUID, TunnelGroupInfo> tunnelGroups) {
         this.freeRects = new ArrayList<>(freeRects);
         this.instances = new HashMap<>(instances);
         this.tunnelAssignments = new HashMap<>(tunnelAssignments);
+        this.tunnelGroups = new HashMap<>(tunnelGroups);
     }
 
     private static Codec<WyrldSpaceData> codec() {
@@ -66,7 +69,9 @@ public final class WyrldSpaceData extends SavedData {
                 Codec.unboundedMap(UUIDUtil.STRING_CODEC, WyrldInstanceRecord.CODEC)
                         .optionalFieldOf("instances", Map.of()).forGetter(d -> d.instances),
                 Codec.unboundedMap(Codec.STRING, UUIDUtil.CODEC)
-                        .optionalFieldOf("tunnel_assignments", Map.of()).forGetter(d -> d.tunnelAssignments)
+                        .optionalFieldOf("tunnel_assignments", Map.of()).forGetter(d -> d.tunnelAssignments),
+                Codec.unboundedMap(UUIDUtil.STRING_CODEC, TunnelGroupInfo.CODEC)
+                        .optionalFieldOf("tunnel_groups", Map.of()).forGetter(d -> d.tunnelGroups)
         ).apply(i, WyrldSpaceData::new));
     }
 
@@ -124,5 +129,34 @@ public final class WyrldSpaceData extends SavedData {
         if (tunnelAssignments.remove(key) != null) {
             setDirty();
         }
+    }
+
+    /** Records (or refreshes) a Tunnel group in the sewer registry -- see {@link TunnelGroupInfo}.
+     *  Only marks dirty when something actually changed, since door block entities call this every
+     *  time their chunk loads. */
+    public void recordTunnelGroup(TunnelGroupInfo info) {
+        if (!info.equals(tunnelGroups.get(info.groupId()))) {
+            tunnelGroups.put(info.groupId(), info);
+            setDirty();
+        }
+    }
+
+    public Optional<TunnelGroupInfo> getTunnelGroup(UUID groupId) {
+        return Optional.ofNullable(tunnelGroups.get(groupId));
+    }
+
+    public List<TunnelGroupInfo> allTunnelGroups() {
+        return List.copyOf(tunnelGroups.values());
+    }
+
+    /** The generated instance whose allocated footprint contains Wyrld Space block {@code x}/{@code z},
+     *  if any (footprints never overlap). Linear in the number of live instances -- a handful. */
+    public Optional<WyrldInstanceRecord> instanceAt(int x, int z) {
+        for (WyrldInstanceRecord instance : instances.values()) {
+            if (instance.containsXZ(x, z)) {
+                return Optional.of(instance);
+            }
+        }
+        return Optional.empty();
     }
 }

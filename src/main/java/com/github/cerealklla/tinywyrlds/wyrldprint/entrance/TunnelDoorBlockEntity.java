@@ -162,12 +162,20 @@ public class TunnelDoorBlockEntity extends BlockEntity {
             return;
         }
         TunnelGenerationStorage.get().save(new TunnelGenerationRecord(groupId, filePlayerId, result.instance().id()));
+        // Tag the sewer's own instance with its group, so lower floors (and quests) can trace back to it.
+        WyrldSpaceData.get(server).putInstance(result.instance().withSewer(result.instance().sewer().withRootTunnelGroup(groupId, 0)));
         WyrldManager.enterAt(player, result.instance().id(), result.spawns().get(roleIndex));
     }
 
     @Override
     public void onLoad() {
         super.onLoad();
+        // Sewer registry backfill (2026-11-30): groups placed before the registry existed record
+        // themselves as their doors load. Idempotent -- only writes when something changed.
+        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel && groupId != null && !groupPositions.isEmpty()) {
+            WyrldSpaceData.get(serverLevel.getServer()).recordTunnelGroup(
+                    new com.github.cerealklla.tinywyrlds.space.TunnelGroupInfo(groupId, recipeName, groupPositions));
+        }
         if (pendingLegacyPartnerPos != null && level != null) {
             GlobalPos myPos = GlobalPos.of(level.dimension(), worldPosition);
             List<GlobalPos> rebuilt = new ArrayList<>();

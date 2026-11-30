@@ -219,6 +219,9 @@ public final class DebugCommands {
                 .then(Commands.literal("tunnel")
                         .then(Commands.literal("clear")
                                 .executes(ctx -> clearAllTunnelGenerations(ctx.getSource())))
+                        // 2026-11-30: the sewer registry (for Myssions' sewer quests) at a glance.
+                        .then(Commands.literal("sewers")
+                                .executes(ctx -> listSewers(ctx.getSource())))
                         // Dev-only end-to-end check for the shape-preserving Tunnel planner (2026-11-30):
                         // generates + stamps a real Tunnel for the given door positions ("x,z;x,z;..." or
                         // "x,y,z;..."), then reports the stamped result -- see testGenerateTunnel.
@@ -773,6 +776,23 @@ public final class DebugCommands {
         source.sendSuccess(() -> Component.literal(message), false);
         com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info(message);
         return 1;
+    }
+
+    private static int listSewers(CommandSourceStack source) {
+        var server = source.getServer();
+        var sewers = com.github.cerealklla.tinywyrlds.api.TinyWyrlds.listSewers(server);
+        if (sewers.isEmpty()) {
+            source.sendSuccess(() -> Component.literal("No sewers registered yet (they register when created or when a door's chunk loads)."), false);
+            return 0;
+        }
+        for (var sewer : sewers) {
+            var live = com.github.cerealklla.tinywyrlds.api.TinyWyrlds.liveSewerInstances(server, sewer.groupId());
+            boolean wayDown = com.github.cerealklla.tinywyrlds.api.TinyWyrlds.sewerHasWayDown(server, sewer.groupId());
+            String floors = live.stream().map(i -> "depth " + i.floorDepth() + " (" + i.spots().size() + " spots)").toList().toString();
+            source.sendSuccess(() -> Component.literal(sewer.recipeName() + " [" + sewer.groupId() + "]: " + sewer.doors().size()
+                    + " doors, first at " + sewer.doors().get(0).pos().toShortString() + ", way down: " + wayDown + ", live: " + floors), false);
+        }
+        return sewers.size();
     }
 
     private static int clearAllTunnelGenerations(CommandSourceStack source) {

@@ -145,9 +145,10 @@ public final class OneOffGenerator {
     /** Links every Dungeon Entrance door this generation just stamped to the level below -- the
      *  door's block entity only exists once the block is really in the world. Skipped entirely when
      *  the recipe doesn't allow going deeper, leaving any such door unlinked. */
-    private static void linkDungeonEntrances(ServerLevel level, List<BlockPos> stampedPositions, WyrldRecipe recipe) {
+    /** @return how many Dungeon Entrance doors were linked (recorded on the instance as its "way down"). */
+    private static int linkDungeonEntrances(ServerLevel level, List<BlockPos> stampedPositions, WyrldRecipe recipe) {
         if (recipe == null || recipe.maxDungeonDepth() <= 0) {
-            return;
+            return 0;
         }
         List<com.github.cerealklla.tinywyrlds.wyrldprint.entrance.DungeonEntranceBlockEntity> doors = new ArrayList<>();
         for (BlockPos pos : stampedPositions) {
@@ -159,7 +160,7 @@ public final class OneOffGenerator {
             }
         }
         if (doors.isEmpty()) {
-            return;
+            return 0;
         }
         // The mix (user's pick, 2026-11-30, "option 3" with a per-recipe chance): each door
         // independently joins this floor's one shared next floor, or gets its own private branch. A
@@ -193,6 +194,7 @@ public final class OneOffGenerator {
                     "OneOffGenerator: linked {} Dungeon Entrance doors at {} to one shared lower floor '{}' (tags {})", shared.size(),
                     shared.stream().map(d -> d.getBlockPos().toShortString()).toList(), below.name(), below.tags());
         }
+        return doors.size();
     }
 
     /** Where a player should stand when coming back up through a Dungeon Entrance's door -- the
@@ -1272,7 +1274,8 @@ public final class OneOffGenerator {
         for (PendingCell cell : pending) {
             level.setBlock(cell.pos(), cell.state(), 3);
         }
-        linkDungeonEntrances(level, pending.stream().map(PendingCell::pos).toList(), recipe);
+        int dungeonEntranceCount = linkDungeonEntrances(level, pending.stream().map(PendingCell::pos).toList(), recipe);
+        List<BlockPos> enemySpots = markerSpots.stream().filter(s -> s.kind() == MarkerKind.ENEMY).map(MarkerSpot::pos).toList();
 
         List<java.util.Set<LocalPos>> anchorCellSets = new ArrayList<>();
         for (Placement anchor : plan.entranceAnchors()) {
@@ -1320,7 +1323,8 @@ public final class OneOffGenerator {
                 .map(p -> new GeneratedDungeonRecord.SavedPlacement(p.record().name(), p.record().type(), p.rotation(),
                         p.originForward(), p.originLateral(), p.originY()))
                 .toList();
-        WyrldInstanceRecord finalInstance = instance.withExitBindings(bindings).withTunnelSpawns(spawns).withPlacements(savedPlacements);
+        WyrldInstanceRecord finalInstance = instance.withExitBindings(bindings).withTunnelSpawns(spawns).withPlacements(savedPlacements)
+                .withSewer(instance.sewer().withStamped(dungeonEntranceCount, enemySpots));
         com.github.cerealklla.tinywyrlds.space.WyrldSpaceData.get(server).putInstance(finalInstance);
 
         return new TunnelGenerateResult(finalInstance, spawns);
@@ -1736,7 +1740,8 @@ public final class OneOffGenerator {
                 tagged.setTagAndInstance(cell.tag().get(), instance.id());
             }
         }
-        linkDungeonEntrances(level, pending.stream().map(PendingCell::pos).toList(), recipe);
+        int dungeonEntranceCount = linkDungeonEntrances(level, pending.stream().map(PendingCell::pos).toList(), recipe);
+        List<BlockPos> enemySpots = markerSpots.stream().filter(s -> s.kind() == MarkerKind.ENEMY).map(MarkerSpot::pos).toList();
 
         List<BlockPos> exitPortalCells = new ArrayList<>();
         for (PendingCell cell : pending) {
@@ -1766,7 +1771,8 @@ public final class OneOffGenerator {
                 .map(p -> new GeneratedDungeonRecord.SavedPlacement(p.record().name(), p.record().type(), p.rotation(),
                         p.originForward(), p.originLateral(), p.originY()))
                 .toList();
-        WyrldInstanceRecord finalInstance = instance.withPlacements(savedPlacements);
+        WyrldInstanceRecord finalInstance = instance.withPlacements(savedPlacements)
+                .withSewer(instance.sewer().withStamped(dungeonEntranceCount, enemySpots));
         com.github.cerealklla.tinywyrlds.space.WyrldSpaceData.get(server).putInstance(finalInstance);
 
         return new GenerateResult(finalInstance, spawnPoints, dungeonId, spawnedEnemyIds);

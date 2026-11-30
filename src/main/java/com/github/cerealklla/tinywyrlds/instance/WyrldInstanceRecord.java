@@ -44,7 +44,8 @@ import net.minecraft.core.UUIDUtil;
  * pre-existing instance, which simply never offers this lookup. */
 public record WyrldInstanceRecord(UUID id, FreeRect fullRect, FreeRect innerRect, int baselineY, WyrldState state,
                                    long lastActiveGameTime, WyrldLifecycle lifecycle, List<WyrldExitBinding> exitBindings,
-                                   List<BlockPos> tunnelSpawns, List<GeneratedDungeonRecord.SavedPlacement> placements) {
+                                   List<BlockPos> tunnelSpawns, List<GeneratedDungeonRecord.SavedPlacement> placements,
+                                   SewerLink sewer) {
 
     public static final Codec<WyrldInstanceRecord> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             UUIDUtil.CODEC.fieldOf("id").forGetter(WyrldInstanceRecord::id),
@@ -61,8 +62,10 @@ public record WyrldInstanceRecord(UUID id, FreeRect fullRect, FreeRect innerRect
             // rebuild an equivalent tunnel_spawns list for an already-persisted Tunnel instance.
             BlockPos.CODEC.optionalFieldOf("tunnel_spawn_a").forGetter(r -> Optional.<BlockPos>empty()),
             BlockPos.CODEC.optionalFieldOf("tunnel_spawn_b").forGetter(r -> Optional.<BlockPos>empty()),
-            GeneratedDungeonRecord.SavedPlacement.CODEC.listOf().optionalFieldOf("placements", List.of()).forGetter(WyrldInstanceRecord::placements)
-    ).apply(instance, (id, fullRect, innerRect, baselineY, state, lastActiveGameTime, lifecycle, exitBindings, tunnelSpawns, legacySpawnA, legacySpawnB, placements) -> {
+            GeneratedDungeonRecord.SavedPlacement.CODEC.listOf().optionalFieldOf("placements", List.of()).forGetter(WyrldInstanceRecord::placements),
+            // 2026-11-30, see SewerLink -- flat fields on this same object.
+            SewerLink.MAP_CODEC.forGetter(WyrldInstanceRecord::sewer)
+    ).apply(instance, (id, fullRect, innerRect, baselineY, state, lastActiveGameTime, lifecycle, exitBindings, tunnelSpawns, legacySpawnA, legacySpawnB, placements, sewer) -> {
         List<BlockPos> resolvedSpawns = tunnelSpawns;
         if (resolvedSpawns.isEmpty() && (legacySpawnA.isPresent() || legacySpawnB.isPresent())) {
             List<BlockPos> rebuilt = new ArrayList<>();
@@ -70,29 +73,39 @@ public record WyrldInstanceRecord(UUID id, FreeRect fullRect, FreeRect innerRect
             legacySpawnB.ifPresent(rebuilt::add);
             resolvedSpawns = rebuilt;
         }
-        return new WyrldInstanceRecord(id, fullRect, innerRect, baselineY, state, lastActiveGameTime, lifecycle, exitBindings, resolvedSpawns, placements);
+        return new WyrldInstanceRecord(id, fullRect, innerRect, baselineY, state, lastActiveGameTime, lifecycle, exitBindings, resolvedSpawns, placements, sewer);
     }));
 
     public WyrldInstanceRecord withState(WyrldState newState, long gameTime) {
-        return new WyrldInstanceRecord(id, fullRect, innerRect, baselineY, newState, gameTime, lifecycle, exitBindings, tunnelSpawns, placements);
+        return new WyrldInstanceRecord(id, fullRect, innerRect, baselineY, newState, gameTime, lifecycle, exitBindings, tunnelSpawns, placements, sewer);
     }
 
     public WyrldInstanceRecord withLifecycle(WyrldLifecycle newLifecycle) {
-        return new WyrldInstanceRecord(id, fullRect, innerRect, baselineY, state, lastActiveGameTime, newLifecycle, exitBindings, tunnelSpawns, placements);
+        return new WyrldInstanceRecord(id, fullRect, innerRect, baselineY, state, lastActiveGameTime, newLifecycle, exitBindings, tunnelSpawns, placements, sewer);
     }
 
     public WyrldInstanceRecord withExitBindings(List<WyrldExitBinding> newExitBindings) {
-        return new WyrldInstanceRecord(id, fullRect, innerRect, baselineY, state, lastActiveGameTime, lifecycle, newExitBindings, tunnelSpawns, placements);
+        return new WyrldInstanceRecord(id, fullRect, innerRect, baselineY, state, lastActiveGameTime, lifecycle, newExitBindings, tunnelSpawns, placements, sewer);
     }
 
     /** @param spawns one spawn point per real-world door, indexed by that door's own {@code
      *  roleIndex} within its Tunnel group. */
     public WyrldInstanceRecord withTunnelSpawns(List<BlockPos> spawns) {
-        return new WyrldInstanceRecord(id, fullRect, innerRect, baselineY, state, lastActiveGameTime, lifecycle, exitBindings, spawns, placements);
+        return new WyrldInstanceRecord(id, fullRect, innerRect, baselineY, state, lastActiveGameTime, lifecycle, exitBindings, spawns, placements, sewer);
     }
 
     public WyrldInstanceRecord withPlacements(List<GeneratedDungeonRecord.SavedPlacement> newPlacements) {
-        return new WyrldInstanceRecord(id, fullRect, innerRect, baselineY, state, lastActiveGameTime, lifecycle, exitBindings, tunnelSpawns, newPlacements);
+        return new WyrldInstanceRecord(id, fullRect, innerRect, baselineY, state, lastActiveGameTime, lifecycle, exitBindings, tunnelSpawns, newPlacements, sewer);
+    }
+
+    public WyrldInstanceRecord withSewer(SewerLink newSewer) {
+        return new WyrldInstanceRecord(id, fullRect, innerRect, baselineY, state, lastActiveGameTime, lifecycle, exitBindings, tunnelSpawns, placements, newSewer);
+    }
+
+    /** Whether {@code x}/{@code z} (Wyrld Space block coordinates) fall inside this instance's own
+     *  allocated footprint -- every instance gets a non-overlapping rect, so at most one matches. */
+    public boolean containsXZ(int x, int z) {
+        return x >= fullRect.x1() && x < fullRect.x2() && z >= fullRect.z1() && z < fullRect.z2();
     }
 
     public Optional<BlockPos> tunnelSpawn(int roleIndex) {

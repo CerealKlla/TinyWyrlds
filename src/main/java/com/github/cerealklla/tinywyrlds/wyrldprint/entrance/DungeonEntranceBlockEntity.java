@@ -123,6 +123,7 @@ public class DungeonEntranceBlockEntity extends BlockEntity {
             return Optional.empty();
         }
         lowerLevelWyrldId = result.instance().id();
+        inheritRootSewer(server, lowerLevelWyrldId);
         lowerLevelSpawn = result.spawnPoints().get(0);
         setChanged();
         TinyWyrldsMod.LOGGER.info("DungeonEntranceBlockEntity at {}: generated private lower floor {} from '{}' (depth left {}).",
@@ -147,9 +148,21 @@ public class DungeonEntranceBlockEntity extends BlockEntity {
             return Optional.empty();
         }
         data.putTunnelAssignment(key, result.instance().id());
+        inheritRootSewer(server, result.instance().id());
         TinyWyrldsMod.LOGGER.info("DungeonEntranceBlockEntity at {}: generated shared lower floor {} for {} door(s) from '{}' (depth left {}).",
                 worldPosition, result.instance().id(), groupLandings.size(), lowerLevelRecipe.name(), lowerLevelRecipe.maxDungeonDepth());
         return Optional.of(new Destination(result.instance().id(), result.spawns().get(roleIndex), true));
+    }
+
+    /** A new floor belongs to the same sewer as the Wyrld this door sits in (2026-11-30, for sewer
+     *  quests) -- copies that instance's root Tunnel group onto the floor, if it has one. */
+    private void inheritRootSewer(MinecraftServer server, UUID floorId) {
+        WyrldSpaceData data = WyrldSpaceData.get(server);
+        data.instanceAt(worldPosition.getX(), worldPosition.getZ())
+                .filter(parent -> parent.sewer().rootTunnelGroup().isPresent())
+                .ifPresent(parent -> data.getInstance(floorId).ifPresent(floor ->
+                        data.putInstance(floor.withSewer(floor.sewer().withRootTunnelGroup(
+                                parent.sewer().rootTunnelGroup().get(), parent.sewer().floorDepth() + 1)))));
     }
 
     private void logBlocked() {

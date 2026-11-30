@@ -259,7 +259,8 @@ public final class TinyWyrlds {
      * -- this call doesn't try to guess one from the other doors' positions. Requires at least 2
      * doors.
      */
-    public static void createTunnelDoorGroup(List<TunnelDoorSpec> doors, String recipeName, WyrldLifecycle lifecycle) {
+    /** @return the new group's id (2026-11-30 -- previously void, so no caller could ever refer back to its sewer). */
+    public static UUID createTunnelDoorGroup(List<TunnelDoorSpec> doors, String recipeName, WyrldLifecycle lifecycle) {
         if (doors.size() < 2) {
             throw new IllegalArgumentException("A Tunnel needs at least 2 real-world doors, got " + doors.size());
         }
@@ -275,6 +276,9 @@ public final class TinyWyrlds {
                 door.configure(groupId, i, groupPositions, recipeName, lifecycle);
             }
         }
+        com.github.cerealklla.tinywyrlds.space.WyrldSpaceData.get(doors.get(0).level().getServer())
+                .recordTunnelGroup(new com.github.cerealklla.tinywyrlds.space.TunnelGroupInfo(groupId, recipeName, groupPositions));
+        return groupId;
     }
 
     /** {@code true} if {@code dimension} is this mod's one shared Wyrld Space dimension -- for a
@@ -314,5 +318,73 @@ public final class TinyWyrlds {
         }
         return com.github.cerealklla.tinywyrlds.space.WyrldSpaceData.get(player.level().getServer()).getInstance(wyrldId.get())
                 .map(com.github.cerealklla.tinywyrlds.wyrldprint.generate.OneOffGenerator::resolveCurrentInstanceBounds);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Sewer queries -- added 2026-11-30 for Myssions' sewer quests (explicit user request: town NPCs
+    // "check if a dungeon got generated below the sewer and grant quests to do things in the
+    // sewers"). A "sewer" is a Tunnel door group; see space.TunnelGroupInfo and instance.SewerLink.
+    // ---------------------------------------------------------------------------------------------
+
+    /** One sewer (Tunnel door group): its id, recipe, and where every real-world door is. */
+    public record SewerInfo(UUID groupId, String recipeName, List<GlobalPos> doors) {
+    }
+
+    /** Where a quest can be pinned down inside one generated Wyrld instance of a sewer.
+     *  @param floorDepth 0 = the sewer itself, 1+ = floors below a Dungeon Entrance.
+     *  @param spots ENEMY marker positions stamped there (the dungeon's own mob spots), else its arrival spots.
+     *  @param minCorner/@param maxCornerExclusive the instance's whole allocated footprint, full height. */
+    public record SewerInstanceInfo(UUID instanceId, UUID sewerGroupId, int floorDepth, List<BlockPos> spots,
+                                    BlockPos minCorner, BlockPos maxCornerExclusive) {
+    }
+
+    /** Every sewer this server knows about. Includes sewers placed before this registry existed once
+     *  any of their doors' chunks has loaded. */
+    public static List<SewerInfo> listSewers(net.minecraft.server.MinecraftServer server) {
+        return com.github.cerealklla.tinywyrlds.space.WyrldSpaceData.get(server).allTunnelGroups().stream()
+                .map(g -> new SewerInfo(g.groupId(), g.recipeName(), g.doors()))
+                .toList();
+    }
+
+    /** "The sewer has a way down": its layout has been generated (sewers are only built the first time
+     *  someone uses a door) and that layout contains at least one linked Dungeon Entrance door. */
+    public static boolean sewerHasWayDown(net.minecraft.server.MinecraftServer server, UUID sewerGroupId) {
+        com.github.cerealklla.tinywyrlds.space.WyrldSpaceData data = com.github.cerealklla.tinywyrlds.space.WyrldSpaceData.get(server);
+        for (com.github.cerealklla.tinywyrlds.wyrldprint.generate.TunnelGenerationRecord record
+                : com.github.cerealklla.tinywyrlds.wyrldprint.generate.TunnelGenerationStorage.get().listAll()) {
+            if (record.groupId().equals(sewerGroupId)
+                    && data.getInstance(record.wyrldInstanceId()).map(i -> i.sewer().dungeonEntranceCount() > 0).orElse(false)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The sewer (and which floor of it) at {@code pos}, if {@code level} is Wyrld Space and that spot
+     *  is inside a generated instance belonging to a sewer. Works for a dead mob's position as well as
+     *  a player's. */
+    public static Optional<SewerInstanceInfo> sewerInstanceAt(ServerLevel level, BlockPos pos) {
+        if (!isWyrldSpace(level.dimension())) {
+            return Optional.empty();
+        }
+        return com.github.cerealklla.tinywyrlds.space.WyrldSpaceData.get(level.getServer()).instanceAt(pos.getX(), pos.getZ())
+                .filter(instance -> instance.sewer().rootTunnelGroup().isPresent())
+                .map(TinyWyrlds::toSewerInstanceInfo);
+    }
+
+    /** Every currently generated instance (the sewer itself and any live floors below it) of {@code
+     *  sewerGroupId}. Floors are temporary -- rebuilt after they sit empty -- so this is "right now". */
+    public static List<SewerInstanceInfo> liveSewerInstances(net.minecraft.server.MinecraftServer server, UUID sewerGroupId) {
+        return com.github.cerealklla.tinywyrlds.space.WyrldSpaceData.get(server).allInstances().values().stream()
+                .filter(instance -> instance.sewer().rootTunnelGroup().map(sewerGroupId::equals).orElse(false))
+                .map(TinyWyrlds::toSewerInstanceInfo)
+                .toList();
+    }
+
+    private static SewerInstanceInfo toSewerInstanceInfo(com.github.cerealklla.tinywyrlds.instance.WyrldInstanceRecord instance) {
+        List<BlockPos> spots = !instance.sewer().enemySpots().isEmpty() ? instance.sewer().enemySpots() : instance.tunnelSpawns();
+        com.github.cerealklla.tinywyrlds.space.FreeRect rect = instance.fullRect();
+        return new SewerInstanceInfo(instance.id(), instance.sewer().rootTunnelGroup().orElseThrow(), instance.sewer().floorDepth(), spots,
+                new BlockPos(rect.x1(), 0, rect.z1()), new BlockPos(rect.x2(), 2032, rect.z2()));
     }
 }
