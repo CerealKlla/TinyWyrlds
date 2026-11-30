@@ -63,11 +63,17 @@ final class ShapedTunnelPlanner {
     /** Large layouts are shrunk toward this span (in cells) to keep piece counts sane. */
     static final double TARGET_SPAN_CELLS = 150.0;
     static final double MIN_PAIR_CELLS = 16.0;
-    /** Stop retrying once every door is within this fraction of the span of its target. */
-    static final double GOOD_ENOUGH_FRACTION = 0.018;
-    static final int ATTEMPTS = 8;
+    /** Stop retrying once the worst door pair is within this fraction of the span (target: 5%). */
+    static final double GOOD_ENOUGH_PAIR_FRACTION = 0.03;
+    static final int ATTEMPTS = 24;
     static final int MAX_EXPANSIONS_PER_EDGE = 6000;
     static final int SATISFICE_AFTER = 1200;
+    /** Wall-clock cap for one whole plan (it runs on the server thread when a door is first used):
+     *  once passed, every search returns its best so far and no further attempts start. */
+    static final long TIME_BUDGET_NANOS = 2_500_000_000L;
+    /** No new attempt starts after this much time -- small layouts plan in milliseconds and get
+     *  many tries, large ones stop after the first few. */
+    static final long ATTEMPT_BUDGET_NANOS = 800_000_000L;
     static final double HEURISTIC_WEIGHT = 2.5;
     static final double PIECE_PENALTY = 1.0;
     /** Cost per exit a corridor piece leaves unused (each becomes a sealed stub) -- keeps corridors
@@ -365,7 +371,13 @@ final class ShapedTunnelPlanner {
         double leafTolerance = Math.max(1.0, 0.012 * span);
 
         Result best = null;
+        double bestScore = Double.MAX_VALUE;
+        long started = System.nanoTime();
+        long deadline = started + TIME_BUDGET_NANOS;
         for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
+            if (attempt > 0 && System.nanoTime() - started > ATTEMPT_BUDGET_NANOS) {
+                break;
+            }
             double theta = random.nextDouble() * Math.PI * 2;
             double cos = Math.cos(theta), sin = Math.sin(theta);
             double[][] targets = new double[n][];
@@ -374,17 +386,32 @@ final class ShapedTunnelPlanner {
                 double z = (doorsXZ.get(i)[1] - cz) * scale;
                 targets[i] = new double[]{x * cos - z * sin, x * sin + z * cos};
             }
-            Result r = new Attempt(targets, corridor, junctions, entrances, leafTolerance, span, random, attempt).run();
-            if (r != null && (best == null || r.maxError() < best.maxError())) {
-                best = r;
+            Result r = new Attempt(targets, corridor, junctions, entrances, leafTolerance, span, random, attempt, deadline).run();
+            if (r == null) {
+                continue;
             }
-            // Two doors each off by at most GOOD_ENOUGH_FRACTION of the span keep every pair within
-            // twice that -- comfortably inside the 5% acceptance target, so stop retrying.
-            if (best != null && best.maxError() <= GOOD_ENOUGH_FRACTION * span) {
+            // Judge each attempt by the real acceptance metric (worst door pair after the best
+            // rotation+scale fit), not raw per-door distance -- a uniform drift the fit absorbs is fine.
+            double score = shapeScore(doorsXZ, r);
+            if (best == null || score < bestScore) {
+                best = r;
+                bestScore = score;
+            }
+            if (bestScore <= GOOD_ENOUGH_PAIR_FRACTION) {
                 break;
             }
         }
         return best;
+    }
+
+    /** Worst door-pair fraction after fitting; anything over the sqrt(2) scale cap counts as a miss. */
+    static double shapeScore(List<double[]> doorsXZ, Result r) {
+        List<double[]> exits = new ArrayList<>();
+        for (Placed e : r.entranceByDoor()) {
+            exits.add(new double[]{e.spawnF(), e.spawnL()});
+        }
+        double[] m = TunnelShapeMetric.evaluate(doorsXZ, exits);
+        return m[1] > Math.sqrt(2) ? 1.0 + m[0] : m[0];
     }
 
     // ------------------------------------------------------------------------------------------
@@ -421,11 +448,13 @@ final class ShapedTunnelPlanner {
         final Placed[] entranceByDoor;
         final double[] doorErrors;
         final double entranceReach;
+        final long deadline;
         /** Doors whose entrance is already placed -- every other door's target spot is kept clear. */
         final boolean[] routed;
 
         Attempt(double[][] targets, List<Shape> corridor, List<Shape> junctions, List<Shape> entrances,
-                double leafTolerance, double span, Random random, int attemptIndex) {
+                double leafTolerance, double span, Random random, int attemptIndex, long deadline) {
+            this.deadline = deadline;
             this.targets = targets;
             this.corridor = corridor;
             this.junctions = junctions;
@@ -799,7 +828,8 @@ final class ShapedTunnelPlanner {
             Terminal bestTerminal = null;
             int expansions = 0;
             List<Placed> scratch = new ArrayList<>();
-            while (!open.isEmpty() && expansions < MAX_EXPANSIONS_PER_EDGE) {
+            while (!open.isEmpty() && expansions < MAX_EXPANSIONS_PER_EDGE
+                    && (bestTerminal == null || (expansions & 63) != 0 || System.nanoTime() < deadline)) {
                 SNode cur = open.poll();
                 Open fr = cur.frontier;
                 StateKey sk = new StateKey(fr.f(), fr.l(), fr.y(), fr.facing() == null ? -1 : fr.facing().ordinal(), fr.ownerType() == WyrldPrintType.CONNECTOR);
