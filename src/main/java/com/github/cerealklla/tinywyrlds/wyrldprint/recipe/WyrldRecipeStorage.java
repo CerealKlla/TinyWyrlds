@@ -185,7 +185,13 @@ public final class WyrldRecipeStorage {
             }
             List<Path> files;
             try (var stream = Files.list(dir)) {
-                files = stream.filter(p -> p.toString().endsWith(EXTENSION)).toList();
+                // generateddungeons/ also holds saved dungeon layouts and Tunnel records -- only its
+                // tunnelrecipe_ files are recipes (found on the first Production boot, 2026-11-30:
+                // every other file there was logged as an unreadable recipe).
+                boolean tunnelDir = dir.equals(tunnelRoot);
+                files = stream.filter(p -> p.toString().endsWith(EXTENSION))
+                        .filter(p -> !tunnelDir || p.getFileName().toString().startsWith(TUNNEL_PREFIX))
+                        .toList();
             } catch (IOException e) {
                 LOGGER.warn("Couldn't scan {} for retired recipe tags", dir, e);
                 continue;
