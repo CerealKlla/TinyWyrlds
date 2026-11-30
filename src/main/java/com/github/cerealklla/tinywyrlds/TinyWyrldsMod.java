@@ -96,6 +96,7 @@ public class TinyWyrldsMod {
         NeoForge.EVENT_BUS.register(new com.github.cerealklla.tinywyrlds.instance.WyrldExitListener());
         NeoForge.EVENT_BUS.register(new TagInteractListener());
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> DebugCommands.register(event.getDispatcher()));
+        NeoForge.EVENT_BUS.addListener(TinyWyrldsMod::runStartupMigrations);
         // The WyrldPrint Tag system's reaction to a Nuclyus-side approval -- see TagApprovalRelay's
         // own doc for why this is a stateless singleton registered once here, not per server start.
         Nuclyus.registerTagApprovalListener(new TagApprovalRelay());
@@ -103,21 +104,25 @@ public class TinyWyrldsMod {
 
     private void commonSetup(FMLCommonSetupEvent event) {
         LOGGER.info("TinyWyrlds common setup");
-        // Must run before AutoModpack's own pack-generation step can possibly fire -- see
-        // WyrldRecipeStorage#migrateLegacyTunnelRecipes's own doc. Mod-init time rather than any
-        // server-lifecycle event specifically avoids racing whichever stage AutoModpack itself
-        // hooks its own "generate-modpack-on-start" behavior to.
-        // Dedicated server only (2026-11-30): common setup also runs on every player's game, and these
-        // rewrite files under the game folder -- on a client those were AutoModpack-managed copies, so
-        // rewriting them at launch invalidated a pending update ("Captured source changed") and forced
-        // players to download each update twice (confirmed from a client log). Clients never use this
-        // data; dungeon generation is server-side.
-        if (!net.neoforged.fml.loading.FMLEnvironment.getDist().isDedicatedServer()) {
+        // The startup data migrations used to run here, but common setup is too early: item
+        // components aren't bound yet, so any recipe holding an item with components (e.g.
+        // WelcomeTutorial's written_book loot) failed to decode and was skipped every boot. They now
+        // run at server start -- see runStartupMigrations.
+    }
+
+    /**
+     * One-time data migrations over the saved recipe/WyrldPrint files (moved here from common setup
+     * 2026-11-30, see above). Dedicated server only: these rewrite files under the game folder, and on
+     * a player's own game those were AutoModpack-managed copies -- rewriting them invalidated a pending
+     * update ("Captured source changed") and forced double downloads. tinywyrlds/** is no longer in
+     * the pack at all, so there's no longer any need to beat AutoModpack's pack generation.
+     */
+    private static void runStartupMigrations(net.neoforged.neoforge.event.server.ServerStartingEvent event) {
+        if (!event.getServer().isDedicatedServer()) {
             return;
         }
         com.github.cerealklla.tinywyrlds.wyrldprint.recipe.WyrldRecipeStorage.get().migrateLegacyTunnelRecipes();
-        // The HasMobs/MobFree Tags were retired 2026-11-30 in favor of WyrldRecipe#hasMobs -- strip
-        // them from every saved recipe and WyrldPrint once, here, for the same AutoModpack reason.
+        // The HasMobs/MobFree Tags were retired 2026-11-30 in favor of WyrldRecipe#hasMobs.
         int recipesCleaned = com.github.cerealklla.tinywyrlds.wyrldprint.recipe.WyrldRecipeStorage.get().scrubRetiredTags();
         int printsCleaned = com.github.cerealklla.tinywyrlds.wyrldprint.WyrldPrintStorage.get()
                 .scrubTags(com.github.cerealklla.tinywyrlds.wyrldprint.recipe.WyrldRecipe.RETIRED_TAGS);
