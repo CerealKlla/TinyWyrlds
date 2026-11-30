@@ -21,5 +21,6 @@
   "item.tinywyrlds.exit_portal_medium": "Exit Portal (3x3)",
   "item.tinywyrlds.exit_portal_large": "Exit Portal (5x5)",
   "block.tinywyrlds.tagged_lever": "Lever",
-  "block.tinywyrlds.tagged_button": "Stone Button"
+  "block.tinywyrlds.tagged_button": "Stone Button",
+  "block.tinywyrlds.dungeon_entrance": "Dungeon Entrance"
 }

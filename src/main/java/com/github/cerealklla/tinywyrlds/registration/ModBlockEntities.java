@@ -1,6 +1,7 @@
 package com.github.cerealklla.tinywyrlds.registration;
 
 import com.github.cerealklla.tinywyrlds.TinyWyrldsMod;
+import com.github.cerealklla.tinywyrlds.wyrldprint.entrance.DungeonEntranceBlockEntity;
 import com.github.cerealklla.tinywyrlds.wyrldprint.entrance.TunnelDoorBlockEntity;
 import com.github.cerealklla.tinywyrlds.wyrldprint.interactive.TaggedInteractiveBlockEntity;
 
@@ -25,4 +26,8 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TunnelDoorBlockEntity>> TUNNEL_DOOR =
             BLOCK_ENTITIES.register("tunnel_door", () -> new BlockEntityType<>(
                     TunnelDoorBlockEntity::new, ModBlocks.TUNNEL_DOOR.get()));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DungeonEntranceBlockEntity>> DUNGEON_ENTRANCE =
+            BLOCK_ENTITIES.register("dungeon_entrance", () -> new BlockEntityType<>(
+                    DungeonEntranceBlockEntity::new, ModBlocks.DUNGEON_ENTRANCE.get()));
 }

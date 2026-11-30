@@ -164,7 +164,7 @@ public final class WyrldPrintArea {
         }
         GlobalPos from = GlobalPos.of(player.level().dimension(), player.blockPosition());
         PlayerWyrldData current = player.getData(ModAttachments.WYRLD_DATA);
-        player.setData(ModAttachments.WYRLD_DATA, current.enteringCraftZoneDirectly(from));
+        player.setData(ModAttachments.WYRLD_DATA, current.enteringCraftZoneDirectly(from, player.level().dimension().equals(WyrldSpaceDimension.KEY)));
 
         int x = (COBBLESTONE_MIN_X + COBBLESTONE_MAX_X) / 2;
         int z = (MIN_Z + MAX_Z) / 2;

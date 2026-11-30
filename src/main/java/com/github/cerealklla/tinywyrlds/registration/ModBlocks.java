@@ -8,6 +8,7 @@ import com.github.cerealklla.tinywyrlds.wyrldprint.SpawnLocationBlock;
 import com.github.cerealklla.tinywyrlds.wyrldprint.connector.ConnectorArrowBlock;
 import com.github.cerealklla.tinywyrlds.wyrldprint.connector.ConnectorPointSize;
 import com.github.cerealklla.tinywyrlds.wyrldprint.connector.FloorConnectorPointBlock;
+import com.github.cerealklla.tinywyrlds.wyrldprint.entrance.DungeonEntranceBlock;
 import com.github.cerealklla.tinywyrlds.wyrldprint.entrance.ExitPortalBlock;
 import com.github.cerealklla.tinywyrlds.wyrldprint.entrance.TunnelDoorBlock;
 import com.github.cerealklla.tinywyrlds.wyrldprint.interactive.TaggedButtonBlock;
@@ -78,6 +79,16 @@ public final class ModBlocks {
                     .strength(3.0F)
                     .noOcclusion()
                     .sound(SoundType.WOOD)
+                    .setId(ResourceKey.create(Registries.BLOCK, key))));
+
+    /** "Dungeon Entrance" -- see {@code wyrldprint.entrance.DungeonEntranceBlock}'s own doc. Same
+     *  properties as vanilla's own Dark Oak door. */
+    public static final DeferredBlock<DungeonEntranceBlock> DUNGEON_ENTRANCE = BLOCKS.register("dungeon_entrance",
+            key -> new DungeonEntranceBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BROWN)
+                    .strength(3.0F)
+                    .noOcclusion()
+                    .pushReaction(PushReaction.DESTROY)
                     .setId(ResourceKey.create(Registries.BLOCK, key))));
 
     /** A real vanilla lever/stone button, just with a {@link TaggedInteractiveBlockEntity} attached

@@ -118,6 +118,38 @@ public final class WyrldPrintStorage {
         });
     }
 
+    /** Strips {@code retiredTags} from every saved WyrldPrint, rewriting only files that had one --
+     *  in place, same file, {@code savedAt} untouched (unlike {@link #save}, which would re-stamp it
+     *  and reorder "latest TUTORIAL"). One unreadable file is logged and skipped, never fatal. Added
+     *  2026-11-30 when the HasMobs/MobFree Tags were retired (see {@code WyrldRecipe#RETIRED_TAGS}).
+     *  @return how many files were rewritten. */
+    public int scrubTags(List<String> retiredTags) {
+        if (!Files.isDirectory(root)) {
+            return 0;
+        }
+        int[] rewritten = {0};
+        try (Stream<Path> walk = Files.walk(root)) {
+            walk.filter(p -> p.toString().endsWith(EXTENSION)).forEach(path -> {
+                try {
+                    WyrldPrintRecord record = readRecord(path);
+                    if (record == null || record.tags().stream().noneMatch(retiredTags::contains)) {
+                        return;
+                    }
+                    WyrldPrintRecord cleaned = record.withTags(record.tags().stream().filter(t -> !retiredTags.contains(t)).toList());
+                    JsonElement json = WyrldPrintRecord.CODEC.encodeStart(JsonOps.INSTANCE, cleaned)
+                            .getOrThrow(msg -> new IOException("Failed to encode WyrldPrint '" + cleaned.name() + "': " + msg));
+                    Files.writeString(path, GSON.toJson(json), StandardCharsets.UTF_8);
+                    rewritten[0]++;
+                } catch (IOException | RuntimeException e) {
+                    com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.warn("Skipping {} while removing retired tags -- failed to read/write", path, e);
+                }
+            });
+        } catch (IOException e) {
+            com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.warn("Couldn't scan the WyrldPrint store for retired tags", e);
+        }
+        return rewritten[0];
+    }
+
     private void forEachRecord(BiConsumer<Path, WyrldPrintRecord> consumer) {
         if (!Files.isDirectory(root)) {
             return;

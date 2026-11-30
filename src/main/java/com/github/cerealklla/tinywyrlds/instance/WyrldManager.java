@@ -100,7 +100,12 @@ public final class WyrldManager {
 
         GlobalPos from = GlobalPos.of(player.level().dimension(), player.blockPosition());
         PlayerWyrldData current = player.getData(ModAttachments.WYRLD_DATA);
-        player.setData(ModAttachments.WYRLD_DATA, current.enteringWyrld(wyrldId, from));
+        // Entering from inside Wyrld Space (another Wyrld, or the crafting area) nests: the current
+        // level is pushed onto PlayerWyrldData#parents so leaving this one returns there still
+        // tracked -- see its own doc. Re-entering the Wyrld you're already in changes nothing.
+        boolean nested = player.level().dimension().equals(WyrldSpaceDimension.KEY);
+        boolean sameWyrld = current.currentWyrldId().equals(Optional.of(wyrldId));
+        player.setData(ModAttachments.WYRLD_DATA, sameWyrld ? current : current.enteringWyrld(wyrldId, from, nested));
 
         BlockPos spawnBlockPos;
         double x, y, z;
@@ -139,11 +144,21 @@ public final class WyrldManager {
             return null;
         }
         GlobalPos returnPos = current.returnPos().get();
+        PlayerWyrldData next = current.leavingWyrld();
+        // Going back up into an enclosing Wyrld that no longer exists (deleted by an admin
+        // command, say) would land the player in empty void -- keep going out through that
+        // level's own return point instead, until reaching one that still exists.
+        WyrldSpaceData data = WyrldSpaceData.get(server);
+        while (next.currentWyrldId().isPresent() && data.getInstance(next.currentWyrldId().get()).isEmpty()
+                && next.returnPos().isPresent()) {
+            returnPos = next.returnPos().get();
+            next = next.leavingWyrld();
+        }
         ServerLevel returnLevel = server.getLevel(returnPos.dimension());
         if (returnLevel == null) {
             return null;
         }
-        player.setData(ModAttachments.WYRLD_DATA, current.leavingWyrld());
+        player.setData(ModAttachments.WYRLD_DATA, next);
         return new LeaveDestination(returnLevel, returnPos.pos());
     }
 
@@ -171,7 +186,10 @@ public final class WyrldManager {
                 ServerLevel destLevel = server.getLevel(destination.dimension());
                 if (destLevel != null) {
                     PlayerWyrldData current = player.getData(ModAttachments.WYRLD_DATA);
-                    player.setData(ModAttachments.WYRLD_DATA, current.leavingWyrld());
+                    // A bound exit that lands outside Wyrld Space leaves every nested level at once;
+                    // one that lands inside it is just going back up a level.
+                    player.setData(ModAttachments.WYRLD_DATA, destination.dimension().equals(WyrldSpaceDimension.KEY)
+                            ? current.leavingWyrld() : current.leavingAllWyrlds());
                     return new LeaveDestination(destLevel, destination.pos());
                 }
             }
@@ -243,7 +261,15 @@ public final class WyrldManager {
     private static Set<UUID> occupiedWyrldIds(MinecraftServer server) {
         Set<UUID> result = new HashSet<>();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            player.getData(ModAttachments.WYRLD_DATA).currentWyrldId().ifPresent(result::add);
+            PlayerWyrldData playerData = player.getData(ModAttachments.WYRLD_DATA);
+            playerData.currentWyrldId().ifPresent(result::add);
+            // Enclosing levels (PlayerWyrldData#parents) count as occupied too, so an outer floor
+            // isn't wiped while someone is deeper in -- but only while the player is really still
+            // in Wyrld Space, so a stack left behind by some unrelated teleport out can't pin
+            // those instances forever.
+            if (player.level().dimension().equals(WyrldSpaceDimension.KEY)) {
+                result.addAll(playerData.allOccupiedWyrldIds());
+            }
         }
         return result;
     }
@@ -268,6 +294,12 @@ public final class WyrldManager {
             return;
         }
         WyrldInstanceRecord instance = maybeInstance.get();
+        // Drop any shared lower dungeon floor pointer ("floor:<group>", 2026-11-30) aimed here, so
+        // swept floors don't leave stale entries piling up in the save.
+        data.allTunnelAssignments().entrySet().stream()
+                .filter(e -> e.getValue().equals(wyrldId) && e.getKey().startsWith("floor:"))
+                .map(java.util.Map.Entry::getKey).toList()
+                .forEach(data::removeTunnelAssignment);
         ServerLevel wyrldLevel = server.getLevel(WyrldSpaceDimension.KEY);
         if (wyrldLevel != null) {
             clearRect(wyrldLevel, instance.innerRect(), instance.baselineY());

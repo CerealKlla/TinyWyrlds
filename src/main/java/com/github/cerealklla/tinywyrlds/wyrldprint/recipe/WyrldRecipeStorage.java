@@ -171,6 +171,47 @@ public final class WyrldRecipeStorage {
         }
     }
 
+    /** Rewrites every saved recipe (both {@code recipes/} and {@code generateddungeons/}) that still
+     *  carries a retired mob Tag -- in place, same file. Decoding already resolves {@code has_mobs}
+     *  from the old HasMobs tag (see {@code WyrldRecipe#decoded}), so this only drops the tags and
+     *  persists the resolved flag. Added 2026-11-30; called from {@code TinyWyrldsMod#commonSetup}
+     *  for the same AutoModpack-race reason as {@link #migrateLegacyTunnelRecipes}. One unreadable
+     *  file is logged and skipped. @return how many files were rewritten. */
+    public int scrubRetiredTags() {
+        int rewritten = 0;
+        for (Path dir : List.of(root, tunnelRoot)) {
+            if (!Files.isDirectory(dir)) {
+                continue;
+            }
+            List<Path> files;
+            try (var stream = Files.list(dir)) {
+                files = stream.filter(p -> p.toString().endsWith(EXTENSION)).toList();
+            } catch (IOException e) {
+                LOGGER.warn("Couldn't scan {} for retired recipe tags", dir, e);
+                continue;
+            }
+            for (Path file : files) {
+                try {
+                    Optional<WyrldRecipe> recipe = loadFrom(file);
+                    if (recipe.isEmpty()) {
+                        continue;
+                    }
+                    WyrldRecipe cleaned = recipe.get().withoutRetiredTags();
+                    if (cleaned == recipe.get()) {
+                        continue;
+                    }
+                    JsonElement json = WyrldRecipe.CODEC.encodeStart(JsonOps.INSTANCE, cleaned)
+                            .getOrThrow(msg -> new IOException("Failed to encode WyrldRecipe '" + cleaned.name() + "': " + msg));
+                    Files.writeString(file, GSON.toJson(json), StandardCharsets.UTF_8);
+                    rewritten++;
+                } catch (IOException | RuntimeException e) {
+                    LOGGER.warn("Skipping {} while removing retired recipe tags -- failed to read/write", file, e);
+                }
+            }
+        }
+        return rewritten;
+    }
+
     private static String stripExtension(String fileName) {
         return fileName.substring(0, fileName.length() - EXTENSION.length());
     }

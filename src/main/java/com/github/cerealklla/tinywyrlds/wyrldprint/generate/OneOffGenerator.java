@@ -100,6 +100,115 @@ public final class OneOffGenerator {
     private static final double PREFER_CONNECTOR_CHANCE = 0.65;
     private static final Rotation[] ALL_ROTATIONS = {Rotation.NONE, Rotation.CLOCKWISE_90, Rotation.CLOCKWISE_180, Rotation.COUNTERCLOCKWISE_90};
 
+    /** Dungeon floors -- explicit user spec, 2026-11-30: an ENTRANCE-type WyrldPrint tagged this
+     *  holds a hand-placed {@code DungeonEntranceBlock}; "when you are doing the dungeon generation
+     *  and are closing off excess routes you could have a 10% chance to create a DungeonEntrance
+     *  instead of closing it off. By convention you would immediately close off any unused
+     *  Connectors on that new Entrance room." Only rolled when the recipe's own {@code
+     *  maxDungeonDepth} is above 0 (user follow-up, same day). */
+    public static final String DUNGEON_ENTRANCE_TAG = "DungeonEntrance";
+    private static final double DUNGEON_ENTRANCE_CHANCE = 0.10;
+
+    /** The pieces a Dungeon Entrance roll may place: every ENTRANCE tagged {@link
+     *  #DUNGEON_ENTRANCE_TAG}, narrowed to the ones that also carry every one of the recipe's own
+     *  tags when any do (so a sewer gets a sewer-styled way down) -- otherwise any of them, so a
+     *  single untargeted "way down" room still works for every theme. Empty when {@code
+     *  maxDungeonDepth} is 0, which switches the roll off entirely. */
+    private static List<WyrldPrintRecord> dungeonEntrancePool(List<String> requiredTags, int maxDungeonDepth) {
+        if (maxDungeonDepth <= 0) {
+            return List.of();
+        }
+        List<WyrldPrintRecord> all = WyrldPrintStorage.get().listAll().stream()
+                .filter(r -> r.type() == WyrldPrintType.ENTRANCE && r.tags().contains(DUNGEON_ENTRANCE_TAG))
+                .toList();
+        List<WyrldPrintRecord> themed = all.stream().filter(r -> r.tags().containsAll(requiredTags)).toList();
+        return themed.isEmpty() ? all : themed;
+    }
+
+    /** The 10% roll itself, for one frontier the closing pass is about to cap off. On success the
+     *  placed room's every other connector point is appended to {@code sealOut} -- closed off right
+     *  away, never grown from. @return {@code null} when the roll fails, the pool is empty, or no
+     *  Dungeon Entrance piece fits here (the caller then closes the frontier as usual). */
+    private static Placement tryDungeonEntrance(Frontier frontier, List<WyrldPrintRecord> pool, Map<LocalPos, Boolean> occupied,
+                                                RandomSource random, List<Frontier> sealOut) {
+        if (pool.isEmpty() || random.nextDouble() >= DUNGEON_ENTRANCE_CHANCE) {
+            return null;
+        }
+        Placement placed = tryPlace(frontier, shuffled(pool, random), occupied, random);
+        if (placed != null) {
+            addFrontiers(sealOut, placed);
+            com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info("OneOffGenerator: closing pass placed Dungeon Entrance '{}'", placed.record().name());
+        }
+        return placed;
+    }
+
+    /** Links every Dungeon Entrance door this generation just stamped to the level below -- the
+     *  door's block entity only exists once the block is really in the world. Skipped entirely when
+     *  the recipe doesn't allow going deeper, leaving any such door unlinked. */
+    private static void linkDungeonEntrances(ServerLevel level, List<BlockPos> stampedPositions, WyrldRecipe recipe) {
+        if (recipe == null || recipe.maxDungeonDepth() <= 0) {
+            return;
+        }
+        List<com.github.cerealklla.tinywyrlds.wyrldprint.entrance.DungeonEntranceBlockEntity> doors = new ArrayList<>();
+        for (BlockPos pos : stampedPositions) {
+            BlockState state = level.getBlockState(pos);
+            if (state.getBlock() instanceof com.github.cerealklla.tinywyrlds.wyrldprint.entrance.DungeonEntranceBlock
+                    && state.getValue(net.minecraft.world.level.block.DoorBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER
+                    && level.getBlockEntity(pos) instanceof com.github.cerealklla.tinywyrlds.wyrldprint.entrance.DungeonEntranceBlockEntity door) {
+                doors.add(door);
+            }
+        }
+        if (doors.isEmpty()) {
+            return;
+        }
+        // The mix (user's pick, 2026-11-30, "option 3" with a per-recipe chance): each door
+        // independently joins this floor's one shared next floor, or gets its own private branch. A
+        // lone "shared" door is just a private branch.
+        RandomSource random = RandomSource.create();
+        double sharedChance = recipe.lowerFloors().sharedFloorChance();
+        List<com.github.cerealklla.tinywyrlds.wyrldprint.entrance.DungeonEntranceBlockEntity> shared = new ArrayList<>();
+        List<com.github.cerealklla.tinywyrlds.wyrldprint.entrance.DungeonEntranceBlockEntity> privateDoors = new ArrayList<>();
+        for (var door : doors) {
+            (random.nextDouble() < sharedChance ? shared : privateDoors).add(door);
+        }
+        if (shared.size() == 1) {
+            privateDoors.add(shared.remove(0));
+        }
+        for (var door : privateDoors) {
+            WyrldRecipe below = recipe.forDungeonBelow(random::nextDouble); // each branch rolls its own progression
+            door.configurePrivate(below);
+            com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info(
+                    "OneOffGenerator: linked Dungeon Entrance door at {} to its own lower floor '{}' (tags {})", door.getBlockPos(), below.name(), below.tags());
+        }
+        if (!shared.isEmpty()) {
+            WyrldRecipe below = recipe.forDungeonBelow(random::nextDouble); // one roll for the whole shared floor
+            UUID groupId = UUID.randomUUID();
+            List<GlobalPos> landings = shared.stream()
+                    .map(door -> GlobalPos.of(level.dimension(), landingSpot(level, door.getBlockPos())))
+                    .toList();
+            for (int i = 0; i < shared.size(); i++) {
+                shared.get(i).configureShared(below, groupId, landings, i);
+            }
+            com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info(
+                    "OneOffGenerator: linked {} Dungeon Entrance doors at {} to one shared lower floor '{}' (tags {})", shared.size(),
+                    shared.stream().map(d -> d.getBlockPos().toShortString()).toList(), below.name(), below.tags());
+        }
+    }
+
+    /** Where a player should stand when coming back up through a Dungeon Entrance's door -- the
+     *  open cell in front of it (the side a placing player stood on first, then the other side), so
+     *  a shared floor's exit portal never drops someone inside the closed door itself. */
+    private static BlockPos landingSpot(ServerLevel level, BlockPos lowerDoor) {
+        Direction facing = level.getBlockState(lowerDoor).getValue(net.minecraft.world.level.block.DoorBlock.FACING);
+        for (BlockPos candidate : List.of(lowerDoor.relative(facing.getOpposite()), lowerDoor.relative(facing))) {
+            if (level.getBlockState(candidate).getCollisionShape(level, candidate).isEmpty()
+                    && level.getBlockState(candidate.above()).getCollisionShape(level, candidate.above()).isEmpty()) {
+                return candidate;
+            }
+        }
+        return lowerDoor.relative(facing.getOpposite());
+    }
+
     /** @return the created Wyrld instance (plus its real spawn position, if an ENTRANCE was
      *  placed), or {@code null} if no ROOM/ENTRANCE WyrldPrints are saved at all. The real layout
      *  (which pieces, at what rotation/position, plus the door-sealing result) is also saved to
@@ -121,7 +230,8 @@ public final class OneOffGenerator {
 
     private static GenerateResult generate(MinecraftServer server, int minRooms, int maxRooms, WyrldRecipe recipe) {
         PlanResult plan = planPlacements(minRooms, maxRooms, recipe == null ? Optional.empty() : recipe.entranceName(),
-                recipe != null && recipe.useLatestTutorialPrint(), recipe == null ? List.of() : recipe.tags());
+                recipe != null && recipe.useLatestTutorialPrint(), recipe == null ? List.of() : recipe.tags(),
+                recipe == null ? 0 : recipe.maxDungeonDepth());
         if (plan == null) {
             return null;
         }
@@ -200,7 +310,7 @@ public final class OneOffGenerator {
      *  investigate. @return each placed piece as {@code "<type>:<name>"}, or an empty list if no
      *  ROOM/ENTRANCE WyrldPrints are saved at all. */
     public static List<String> planOnceForDebug(int minRooms, int maxRooms) {
-        PlanResult plan = planPlacements(minRooms, maxRooms, Optional.empty(), false, List.of());
+        PlanResult plan = planPlacements(minRooms, maxRooms, Optional.empty(), false, List.of(), 0);
         if (plan == null) {
             return List.of();
         }
@@ -213,6 +323,12 @@ public final class OneOffGenerator {
      *  tagged or not; a non-empty request never matches an untagged Prynt, even one tag's worth --
      *  both explicit in the user's own spec. */
     private static boolean matchesTags(WyrldPrintRecord record, List<String> requiredTags) {
+        // A DungeonEntrance-tagged print is only ever placed by the closing pass's own Dungeon
+        // Entrance roll (see tryDungeonEntrance) -- never as an ordinary room/connector/anchor, or a
+        // sewer's own ENTRANCE pick could land a player in the "way down" room instead.
+        if (record.tags().contains(DUNGEON_ENTRANCE_TAG) && !requiredTags.contains(DUNGEON_ENTRANCE_TAG)) {
+            return false;
+        }
         if (requiredTags.isEmpty()) {
             return true;
         }
@@ -224,7 +340,8 @@ public final class OneOffGenerator {
 
     @SuppressWarnings("deprecation")
     private static PlanResult planPlacements(int minRooms, int maxRooms, Optional<String> entranceName,
-                                               boolean useLatestTutorialPrint, List<String> requiredTags) {
+                                               boolean useLatestTutorialPrint, List<String> requiredTags, int maxDungeonDepth) {
+        List<WyrldPrintRecord> dungeonEntrances = dungeonEntrancePool(requiredTags, maxDungeonDepth);
         List<WyrldPrintRecord> rooms = WyrldPrintStorage.get().listAll().stream()
                 .filter(r -> r.type() == WyrldPrintType.ROOM).filter(r -> matchesTags(r, requiredTags)).toList();
         List<WyrldPrintRecord> connectors = WyrldPrintStorage.get().listAll().stream()
@@ -372,6 +489,13 @@ public final class OneOffGenerator {
         while (!openFrontiers.isEmpty() && closingAttempts < closingBudget) {
             closingAttempts++;
             Frontier frontier = openFrontiers.remove(random.nextInt(openFrontiers.size()));
+            Placement dungeonEntrance = tryDungeonEntrance(frontier, dungeonEntrances, occupied, random, unresolvedFrontiers);
+            if (dungeonEntrance != null) {
+                placements.add(dungeonEntrance);
+                occupied.putAll(cellStates(dungeonEntrance));
+                logPlacement(dungeonEntrance);
+                continue;
+            }
             if (endcapRooms.isEmpty()) {
                 unresolvedFrontiers.add(frontier); // no 1-door room saved at all.
                 continue;
@@ -559,7 +683,7 @@ public final class OneOffGenerator {
      *     ENTRANCE genuinely never finds anywhere left to attach.
      */
     private static TunnelPlanResult planTunnelPlacements(int roomCount, List<String> requiredTags, int entranceCount) {
-        return planTunnelPlacements(roomCount, requiredTags, entranceCount, null);
+        return planTunnelPlacements(roomCount, requiredTags, entranceCount, null, 0);
     }
 
     /** @param dests real-world door positions, one per required entrance, in the exact order
@@ -568,7 +692,8 @@ public final class OneOffGenerator {
      *  arrangement, rather than being placed with no regard for it at all. {@code null} (or a size
      *  mismatch) falls straight through to the original shape-blind algorithm below, same as before
      *  this parameter existed. */
-    private static TunnelPlanResult planTunnelPlacements(int roomCount, List<String> requiredTags, int entranceCount, List<GlobalPos> dests) {
+    private static TunnelPlanResult planTunnelPlacements(int roomCount, List<String> requiredTags, int entranceCount, List<GlobalPos> dests, int maxDungeonDepth) {
+        List<WyrldPrintRecord> dungeonEntrances = dungeonEntrancePool(requiredTags, maxDungeonDepth);
         List<WyrldPrintRecord> rooms = WyrldPrintStorage.get().listAll().stream()
                 .filter(r -> r.type() == WyrldPrintType.ROOM).filter(r -> matchesTags(r, requiredTags)).toList();
         List<WyrldPrintRecord> connectors = WyrldPrintStorage.get().listAll().stream()
@@ -600,7 +725,7 @@ public final class OneOffGenerator {
                         "OneOffGenerator: shape-preserving Tunnel plan -- {} piece(s), {} open stub(s), {} door(s), worst door offset {} cell(s) over a {}-cell span, {} ms",
                         shaped.placed().size(), shaped.leftovers().size(), entranceCount,
                         String.format("%.1f", shaped.maxError()), String.format("%.0f", shaped.span()), (System.nanoTime() - started) / 1_000_000);
-                return fromShapedPlan(shaped, endcapRooms);
+                return fromShapedPlan(shaped, endcapRooms, dungeonEntrances);
             }
             com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info("OneOffGenerator: shape-preserving Tunnel plan failed -- falling back to the shape-blind algorithm.");
         }
@@ -718,6 +843,13 @@ public final class OneOffGenerator {
         while (!openFrontiers.isEmpty() && closingAttempts < closingBudget) {
             closingAttempts++;
             Frontier frontier = openFrontiers.remove(random.nextInt(openFrontiers.size()));
+            Placement dungeonEntrance = tryDungeonEntrance(frontier, dungeonEntrances, occupied, random, unresolvedFrontiers);
+            if (dungeonEntrance != null) {
+                placements.add(dungeonEntrance);
+                occupied.putAll(cellStates(dungeonEntrance));
+                logPlacement(dungeonEntrance);
+                continue;
+            }
             if (endcapRooms.isEmpty()) {
                 unresolvedFrontiers.add(frontier);
                 continue;
@@ -740,29 +872,22 @@ public final class OneOffGenerator {
     /** Converts a {@link ShapedTunnelPlanner} layout into this class's own plan shape, then runs the
      *  same closing pass (endcap rooms onto every open stub where one fits) and door-sealing pass
      *  every other Tunnel/dungeon path uses. */
-    private static TunnelPlanResult fromShapedPlan(ShapedTunnelPlanner.Result shaped, List<WyrldPrintRecord> endcapRooms) {
-        Map<ShapedTunnelPlanner.Placed, Placement> converted = new java.util.IdentityHashMap<>();
-        List<Placement> placements = new ArrayList<>();
-        Map<LocalPos, Boolean> occupied = new HashMap<>();
-        for (ShapedTunnelPlanner.Placed p : shaped.placed()) {
-            Placement placement = new Placement(p.shape.record, p.shape.rotation, p.of, p.ol, p.oy,
-                    p.consumed == null ? null : p.consumed.src());
-            converted.put(p, placement);
-            placements.add(placement);
-            occupied.putAll(cellStates(placement));
-        }
-        List<Placement> entranceAnchors = new ArrayList<>();
-        for (ShapedTunnelPlanner.Placed p : shaped.entranceByDoor()) {
-            entranceAnchors.add(converted.get(p));
-        }
-        List<Frontier> openStubs = new ArrayList<>();
-        for (ShapedTunnelPlanner.Open o : shaped.leftovers()) {
-            openStubs.add(new Frontier(o.f(), o.l(), o.y(), o.wall(), Optional.ofNullable(o.facing()), o.ownerType(), o.size(),
-                    converted.get(o.owner()), 0));
-        }
+    private static TunnelPlanResult fromShapedPlan(ShapedTunnelPlanner.Result shaped, List<WyrldPrintRecord> endcapRooms,
+                                                   List<WyrldPrintRecord> dungeonEntrances) {
+        ShapedConversion conversion = convertShaped(shaped);
+        List<Placement> placements = conversion.placements();
+        Map<LocalPos, Boolean> occupied = conversion.occupied();
+        List<Placement> entranceAnchors = conversion.anchors();
+        List<Frontier> openStubs = conversion.openStubs();
         RandomSource random = RandomSource.create();
         List<Frontier> unresolvedFrontiers = new ArrayList<>();
         for (Frontier frontier : openStubs) {
+            Placement dungeonEntrance = tryDungeonEntrance(frontier, dungeonEntrances, occupied, random, unresolvedFrontiers);
+            if (dungeonEntrance != null) {
+                placements.add(dungeonEntrance);
+                occupied.putAll(cellStates(dungeonEntrance));
+                continue;
+            }
             Placement placed = endcapRooms.isEmpty() ? null : tryPlace(frontier, shuffled(endcapRooms, random), occupied, random);
             if (placed == null) {
                 unresolvedFrontiers.add(frontier);
@@ -773,6 +898,212 @@ public final class OneOffGenerator {
         }
         Map<LocalPos, BlockState> doorSeals = sealUnresolvedFrontiers(unresolvedFrontiers, placements);
         return new TunnelPlanResult(placements, entranceAnchors, doorSeals);
+    }
+
+    /** A {@link ShapedTunnelPlanner} layout in this class's own terms: every placement, the
+     *  per-door anchors (same order as the doors given to the planner), the occupied-cell map, and
+     *  every connector point the planner left open. Mutable lists/map -- callers keep growing them. */
+    private record ShapedConversion(List<Placement> placements, List<Placement> anchors, Map<LocalPos, Boolean> occupied,
+                                    List<Frontier> openStubs) {
+    }
+
+    private static ShapedConversion convertShaped(ShapedTunnelPlanner.Result shaped) {
+        Map<ShapedTunnelPlanner.Placed, Placement> converted = new java.util.IdentityHashMap<>();
+        List<Placement> placements = new ArrayList<>();
+        Map<LocalPos, Boolean> occupied = new HashMap<>();
+        for (ShapedTunnelPlanner.Placed p : shaped.placed()) {
+            Placement placement = new Placement(p.shape.record, p.shape.rotation, p.of, p.ol, p.oy,
+                    p.consumed == null ? null : p.consumed.src());
+            converted.put(p, placement);
+            placements.add(placement);
+            occupied.putAll(cellStates(placement));
+        }
+        List<Placement> anchors = new ArrayList<>();
+        for (ShapedTunnelPlanner.Placed p : shaped.entranceByDoor()) {
+            anchors.add(converted.get(p));
+        }
+        List<Frontier> openStubs = new ArrayList<>();
+        for (ShapedTunnelPlanner.Open o : shaped.leftovers()) {
+            openStubs.add(new Frontier(o.f(), o.l(), o.y(), o.wall(), Optional.ofNullable(o.facing()), o.ownerType(), o.size(),
+                    converted.get(o.owner()), 0));
+        }
+        return new ShapedConversion(placements, anchors, occupied, openStubs);
+    }
+
+    /** Every piece pool one generation draws from -- all already filtered to the recipe's tags. */
+    private record PiecePools(List<WyrldPrintRecord> entrances, List<WyrldPrintRecord> connectors, List<WyrldPrintRecord> rooms,
+                              List<WyrldPrintRecord> multiDoorRooms, List<WyrldPrintRecord> endcapRooms,
+                              List<WyrldPrintRecord> dungeonEntrances) {
+        static PiecePools forRecipe(WyrldRecipe recipe) {
+            List<WyrldPrintRecord> all = WyrldPrintStorage.get().listAll();
+            List<WyrldPrintRecord> entrances = all.stream().filter(r -> r.type() == WyrldPrintType.ENTRANCE).filter(r -> matchesTags(r, recipe.tags())).toList();
+            List<WyrldPrintRecord> connectors = all.stream().filter(r -> r.type() == WyrldPrintType.CONNECTOR).filter(r -> matchesTags(r, recipe.tags())).toList();
+            List<WyrldPrintRecord> rooms = all.stream().filter(r -> r.type() == WyrldPrintType.ROOM).filter(r -> matchesTags(r, recipe.tags())).toList();
+            return new PiecePools(entrances, connectors, rooms,
+                    rooms.stream().filter(r -> r.points().size() > 1).toList(),
+                    rooms.stream().filter(r -> r.points().size() == 1).toList(),
+                    dungeonEntrancePool(recipe.tags(), recipe.maxDungeonDepth()));
+        }
+    }
+
+    /** Ordinary dungeon growth (same rules as {@link #planPlacements}: connectors only ever between
+     *  rooms, 65% connector preference off a room, endcaps only as a last resort) from {@code
+     *  openFrontiers} until {@code targetRooms} more ROOMs are placed, then the usual closing pass
+     *  (Dungeon Entrance roll, else an endcap) over everything still open. Mutates {@code placements}
+     *  and {@code occupied}. @return every frontier left unresolved, for {@link #sealUnresolvedFrontiers}. */
+    private static List<Frontier> growThenClose(List<Placement> placements, List<Frontier> openFrontiers, Map<LocalPos, Boolean> occupied,
+                                                PiecePools pools, int targetRooms, RandomSource random) {
+        List<Frontier> unresolved = new ArrayList<>();
+        int roomsPlaced = 0;
+        int attempts = 0;
+        int attemptBudget = Math.max(50, targetRooms * 60);
+        while (roomsPlaced < targetRooms && !openFrontiers.isEmpty() && attempts < attemptBudget) {
+            attempts++;
+            Frontier frontier = openFrontiers.remove(random.nextInt(openFrontiers.size()));
+            boolean ownedByRoom = frontier.ownerType() == WyrldPrintType.ROOM;
+            boolean ownedByAnchor = frontier.ownerType().isAnchor();
+            boolean tryConnectorFirst = ownedByAnchor || (ownedByRoom && random.nextDouble() < PREFER_CONNECTOR_CHANCE);
+            Placement placed = null;
+            if (tryConnectorFirst && !pools.connectors().isEmpty()) {
+                placed = tryPlace(frontier, shuffled(pools.connectors(), random), occupied, random);
+            }
+            if (placed == null) {
+                placed = tryPlace(frontier, shuffled(pools.multiDoorRooms(), random), occupied, random);
+            }
+            if (placed == null) {
+                placed = tryPlace(frontier, shuffled(pools.endcapRooms(), random), occupied, random);
+            }
+            if (placed == null) {
+                unresolved.add(frontier);
+                continue;
+            }
+            placements.add(placed);
+            occupied.putAll(cellStates(placed));
+            addFrontiers(openFrontiers, placed);
+            if (placed.record().type() == WyrldPrintType.ROOM) {
+                roomsPlaced++;
+            }
+        }
+        int closingBudget = Math.max(50, openFrontiers.size() * 30);
+        int closingAttempts = 0;
+        while (!openFrontiers.isEmpty() && closingAttempts < closingBudget) {
+            closingAttempts++;
+            Frontier frontier = openFrontiers.remove(random.nextInt(openFrontiers.size()));
+            Placement dungeonEntrance = tryDungeonEntrance(frontier, pools.dungeonEntrances(), occupied, random, unresolved);
+            if (dungeonEntrance != null) {
+                placements.add(dungeonEntrance);
+                occupied.putAll(cellStates(dungeonEntrance));
+                continue;
+            }
+            Placement placed = pools.endcapRooms().isEmpty() ? null : tryPlace(frontier, shuffled(pools.endcapRooms(), random), occupied, random);
+            if (placed == null) {
+                unresolved.add(frontier);
+                continue;
+            }
+            placements.add(placed);
+            occupied.putAll(cellStates(placed));
+            addFrontiers(openFrontiers, placed);
+        }
+        unresolved.addAll(openFrontiers); // closing budget ran out -- seal rather than leave open.
+        com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info("OneOffGenerator: grew {} extra room(s) (target {}) onto the skeleton", roomsPlaced, targetRooms);
+        return unresolved;
+    }
+
+    /**
+     * A shared lower dungeon floor -- explicit user spec, 2026-11-30: several Dungeon Entrance doors
+     * on the floor above lead into ONE next floor, with "the doors still positioned relative to each
+     * other, but allowing for more rooms than the previous floor which should dynamically generate
+     * just like the normal dungeon does." So: the shape-preserving Tunnel planner first lays one
+     * arrival room (ENTRANCE) per door, placed relative to each other like the doors above and joined
+     * up; THEN ordinary dungeon growth adds the recipe's room count on top, branching off the
+     * skeleton's spare openings (user confirmed: connecting pieces first, then the additional rooms);
+     * then the normal closing pass. Stamped like a Tunnel, so each arrival room's exit portal leads
+     * back to its own door. Falls back to the shape-blind multi-entrance growth if the planner can't
+     * lay a skeleton at all.
+     *
+     * @param doors where each door's player should land when coming back up (in front of the door),
+     *     in the doors' own role order -- spawn {@code i} of the result belongs to door {@code i}.
+     * @return {@code null} if the recipe's tags leave no ENTRANCE/CONNECTOR to build from.
+     */
+    public static TunnelGenerateResult generateSharedFloor(MinecraftServer server, WyrldRecipe recipe, List<GlobalPos> doors) {
+        PiecePools pools = PiecePools.forRecipe(recipe);
+        if (pools.entrances().isEmpty() || pools.connectors().isEmpty()) {
+            return null;
+        }
+        RandomSource random = RandomSource.create();
+        int low = Math.min(recipe.minRooms(), recipe.maxRooms());
+        int high = Math.max(recipe.minRooms(), recipe.maxRooms());
+        int targetRooms = low + random.nextInt(high - low + 1);
+
+        List<WyrldPrintRecord> pieces = new ArrayList<>();
+        pieces.addAll(pools.rooms());
+        pieces.addAll(pools.connectors());
+        pieces.addAll(pools.entrances());
+        List<double[]> doorsXZ = doors.stream().map(d -> new double[]{d.pos().getX(), d.pos().getZ()}).toList();
+        ShapedTunnelPlanner.Result shaped = ShapedTunnelPlanner.plan(pieces, doorsXZ, new java.util.Random());
+        TunnelPlanResult plan;
+        if (shaped != null) {
+            ShapedConversion skeleton = convertShaped(shaped);
+            com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info(
+                    "OneOffGenerator: shared floor '{}' -- skeleton of {} piece(s) for {} arrival room(s), worst arrival offset {} cell(s)",
+                    recipe.name(), skeleton.placements().size(), doors.size(), String.format("%.1f", shaped.maxError()));
+            List<Frontier> unresolved = growThenClose(skeleton.placements(), skeleton.openStubs(), skeleton.occupied(), pools, targetRooms, random);
+            plan = new TunnelPlanResult(skeleton.placements(), skeleton.anchors(), sealUnresolvedFrontiers(unresolved, skeleton.placements()));
+        } else {
+            com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info("OneOffGenerator: shared floor '{}' -- no shaped skeleton possible, using shape-blind growth", recipe.name());
+            plan = planTunnelPlacements(targetRooms, recipe.tags(), doors.size(), null, recipe.maxDungeonDepth());
+        }
+        if (plan == null) {
+            return null;
+        }
+        return stampTunnel(server, plan, doors, com.github.cerealklla.tinywyrlds.instance.WyrldLifecycle.INSTANCED, recipe);
+    }
+
+    /** {@link #generate(MinecraftServer, WyrldRecipe)} for a private lower floor, with the step-back
+     *  fallback (user's pick, 2026-11-30): if the recipe's (progressed) tags leave no ENTRANCE to
+     *  arrive in, undo one progression step at a time ({@link WyrldRecipe#steppedBack}) and retry.
+     *  A lower floor without an arrival room would have no way back up, so that counts as failure
+     *  too. @return {@code null} once nothing is left to step back. */
+    public static GenerateResult generateLowerFloor(MinecraftServer server, WyrldRecipe recipe) {
+        WyrldRecipe attempt = recipe;
+        while (attempt != null) {
+            if (!PiecePools.forRecipe(attempt).entrances().isEmpty()) {
+                GenerateResult result = generate(server, attempt);
+                if (result != null && !result.spawnPoints().isEmpty()) {
+                    logStepBack(recipe, attempt);
+                    return result;
+                }
+                if (result != null) {
+                    WyrldManager.deleteWyrld(server, result.instance().id());
+                }
+            }
+            attempt = attempt.steppedBack().orElse(null);
+        }
+        return null;
+    }
+
+    /** Same step-back fallback as {@link #generateLowerFloor}, for {@link #generateSharedFloor}. */
+    public static TunnelGenerateResult generateSharedLowerFloor(MinecraftServer server, WyrldRecipe recipe, List<GlobalPos> doors) {
+        WyrldRecipe attempt = recipe;
+        while (attempt != null) {
+            TunnelGenerateResult result = generateSharedFloor(server, attempt, doors);
+            if (result != null && result.spawns().size() == doors.size()) {
+                logStepBack(recipe, attempt);
+                return result;
+            }
+            if (result != null) {
+                WyrldManager.deleteWyrld(server, result.instance().id());
+            }
+            attempt = attempt.steppedBack().orElse(null);
+        }
+        return null;
+    }
+
+    private static void logStepBack(WyrldRecipe wanted, WyrldRecipe used) {
+        if (!wanted.tags().equals(used.tags())) {
+            com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info(
+                    "OneOffGenerator: no pieces matched lower-floor tags {} -- stepped back to {}", wanted.tags(), used.tags());
+        }
     }
 
     /** Identical sealing logic to {@link #planPlacements}'s own door-sealing pass (see its doc for
@@ -832,7 +1163,7 @@ public final class OneOffGenerator {
     public static TunnelGenerateResult generateTunnel(MinecraftServer server, WyrldRecipe recipe,
                                                         List<net.minecraft.core.GlobalPos> dests,
                                                         com.github.cerealklla.tinywyrlds.instance.WyrldLifecycle lifecycle) {
-        TunnelPlanResult plan = planTunnelPlacements(recipe.minRooms(), recipe.tags(), dests.size(), dests);
+        TunnelPlanResult plan = planTunnelPlacements(recipe.minRooms(), recipe.tags(), dests.size(), dests, recipe.maxDungeonDepth());
         if (plan == null) {
             return null;
         }
@@ -898,6 +1229,7 @@ public final class OneOffGenerator {
         for (PendingCell cell : pending) {
             level.setBlock(cell.pos(), cell.state(), 3);
         }
+        linkDungeonEntrances(level, pending.stream().map(PendingCell::pos).toList(), recipe);
 
         List<java.util.Set<LocalPos>> anchorCellSets = new ArrayList<>();
         for (Placement anchor : plan.entranceAnchors()) {
@@ -1361,6 +1693,7 @@ public final class OneOffGenerator {
                 tagged.setTagAndInstance(cell.tag().get(), instance.id());
             }
         }
+        linkDungeonEntrances(level, pending.stream().map(PendingCell::pos).toList(), recipe);
 
         List<BlockPos> exitPortalCells = new ArrayList<>();
         for (PendingCell cell : pending) {
@@ -1501,7 +1834,12 @@ public final class OneOffGenerator {
                 case LOOT_COMMON -> placeLoot(level, spot.pos(), recipe.commonLoot(), random);
                 case LOOT_RARE -> placeLoot(level, spot.pos(), recipe.rareLoot(), random);
                 case LOOT_EPIC -> placeLoot(level, spot.pos(), recipe.epicLoot(), random);
-                case ENEMY -> spawnFromPool(level, spot.pos(), recipe.enemyPool(), random).ifPresent(spawnedEnemyIds::add);
+                case ENEMY -> {
+                    // hasMobs (2026-11-30) replaced the old HasMobs/MobFree Tags -- see WyrldRecipe.
+                    if (recipe.hasMobs()) {
+                        spawnFromPool(level, spot.pos(), recipe.enemyPool(), random).ifPresent(spawnedEnemyIds::add);
+                    }
+                }
                 case FRIENDLY -> spawnFromPool(level, spot.pos(), recipe.friendlyPool(), random);
                 case INTERACTIVE -> level.setBlock(spot.pos(), Blocks.LEVER.defaultBlockState(), 3);
             }

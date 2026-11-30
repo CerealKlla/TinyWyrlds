@@ -103,6 +103,13 @@ public final class DebugCommands {
                         .then(Commands.argument("id", StringArgumentType.greedyString())
                                 .executes(ctx -> regenerateDungeon(ctx.getSource(),
                                         StringArgumentType.getString(ctx, "id")))))
+                // 2026-11-30: builds (or finds) the floor below a Dungeon Entrance door without needing a
+                // player to walk through it -- run via "execute in tinywyrlds:wyrld_space run ..." from RCON.
+                .then(Commands.literal("dungeonentrance")
+                        .then(Commands.literal("test")
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> testDungeonEntrance(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"))))))
                 .then(Commands.literal("recipe")
                         .then(Commands.literal("create")
                                 .then(Commands.argument("name", StringArgumentType.word())
@@ -150,6 +157,34 @@ public final class DebugCommands {
                                                 .executes(ctx -> setRecipeEntrance(ctx.getSource(),
                                                         StringArgumentType.getString(ctx, "name"),
                                                         StringArgumentType.getString(ctx, "entranceName"))))))
+                        .then(Commands.literal("sethasmobs")
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .then(Commands.argument("hasMobs", com.mojang.brigadier.arguments.BoolArgumentType.bool())
+                                                .executes(ctx -> setRecipeHasMobs(ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "name"),
+                                                        com.mojang.brigadier.arguments.BoolArgumentType.getBool(ctx, "hasMobs"))))))
+                        .then(Commands.literal("addprogression")
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .then(Commands.argument("tags", StringArgumentType.greedyString())
+                                                .executes(ctx -> addRecipeProgression(ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "name"),
+                                                        StringArgumentType.getString(ctx, "tags"))))))
+                        .then(Commands.literal("clearprogressions")
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .executes(ctx -> clearRecipeProgressions(ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "name")))))
+                        .then(Commands.literal("setsharedchance")
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .then(Commands.argument("chance", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0, 1.0))
+                                                .executes(ctx -> setRecipeSharedChance(ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "name"),
+                                                        com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "chance"))))))
+                        .then(Commands.literal("setmaxdepth")
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .then(Commands.argument("depth", IntegerArgumentType.integer(0))
+                                                .executes(ctx -> setRecipeMaxDungeonDepth(ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "name"),
+                                                        IntegerArgumentType.getInteger(ctx, "depth"))))))
                         .then(Commands.literal("addtag")
                                 .then(Commands.argument("name", StringArgumentType.word())
                                         .then(Commands.argument("tag", StringArgumentType.greedyString())
@@ -468,6 +503,104 @@ public final class DebugCommands {
         }
         WyrldRecipeStorage.get().save(recipe.withEntranceName(entranceName));
         source.sendSuccess(() -> Component.literal("Pinned " + name + "'s entrance to '" + entranceName + "'."), false);
+        return 1;
+    }
+
+    /** MaxDungeonDepth (2026-11-30) -- how many levels of Dungeon Entrance may lead deeper from a
+     *  dungeon generated by this recipe; 0 turns the Dungeon Entrance roll off. See {@code
+     *  WyrldRecipe#forDungeonBelow} for what each lower level inherits. */
+    private static int testDungeonEntrance(CommandSourceStack source, net.minecraft.core.BlockPos pos) {
+        net.minecraft.server.level.ServerLevel level = source.getLevel();
+        net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof com.github.cerealklla.tinywyrlds.wyrldprint.entrance.DungeonEntranceBlock)) {
+            source.sendFailure(Component.literal("No Dungeon Entrance door at " + pos.toShortString() + " in " + level.dimension().identifier() + "."));
+            return 0;
+        }
+        net.minecraft.core.BlockPos lower = state.getValue(net.minecraft.world.level.block.DoorBlock.HALF)
+                == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER ? pos : pos.below();
+        if (!(level.getBlockEntity(lower) instanceof com.github.cerealklla.tinywyrlds.wyrldprint.entrance.DungeonEntranceBlockEntity door)) {
+            source.sendFailure(Component.literal("That door has no block entity."));
+            return 0;
+        }
+        String description = door.describe();
+        var destination = door.resolveDestination(source.getServer());
+        if (destination.isEmpty()) {
+            source.sendFailure(Component.literal("Door: " + description + " -- the way down is blocked (see the log)."));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Door: " + description + " -> "
+                + (destination.get().freshlyGenerated() ? "generated" : "existing") + " floor " + destination.get().wyrldId()
+                + ", arrival " + destination.get().spawn().toShortString()), false);
+        return 1;
+    }
+
+    /** Tag progression (2026-11-30): "WellLit SemiDark Dark" (spaces, commas or "->" between tags) adds
+     *  one ordered chain. Each floor down, every chain whose current tag the dungeon has steps forward
+     *  one tag with a 50% chance. See wyrldprint.recipe.LowerFloorSettings. */
+    private static int addRecipeProgression(CommandSourceStack source, String name, String tagsText) {
+        WyrldRecipe recipe = WyrldRecipeStorage.get().load(name).orElse(null);
+        if (recipe == null) {
+            source.sendFailure(Component.literal("No WyrldRecipe named '" + name + "'."));
+            return 0;
+        }
+        java.util.List<String> chain = java.util.Arrays.stream(tagsText.split("\s*(->|,|\s)\s*"))
+                .map(String::trim).filter(s -> !s.isEmpty()).toList();
+        if (chain.size() < 2) {
+            source.sendFailure(Component.literal("A progression needs at least two tags, e.g. \"WellLit SemiDark Dark\"."));
+            return 0;
+        }
+        WyrldRecipeStorage.get().save(recipe.withLowerFloors(recipe.lowerFloors().withProgressionAdded(chain)));
+        source.sendSuccess(() -> Component.literal("Added progression " + String.join(" -> ", chain) + " to " + name + "."), false);
+        return 1;
+    }
+
+    private static int clearRecipeProgressions(CommandSourceStack source, String name) {
+        WyrldRecipe recipe = WyrldRecipeStorage.get().load(name).orElse(null);
+        if (recipe == null) {
+            source.sendFailure(Component.literal("No WyrldRecipe named '" + name + "'."));
+            return 0;
+        }
+        WyrldRecipeStorage.get().save(recipe.withLowerFloors(recipe.lowerFloors().withoutProgressions()));
+        source.sendSuccess(() -> Component.literal("Cleared every tag progression on " + name + "."), false);
+        return 1;
+    }
+
+    /** Shared-floor chance (2026-11-30): when a floor gets several Dungeon Entrances, the chance each
+     *  door leads into the floor's one shared next floor instead of its own private branch. */
+    private static int setRecipeSharedChance(CommandSourceStack source, String name, double chance) {
+        WyrldRecipe recipe = WyrldRecipeStorage.get().load(name).orElse(null);
+        if (recipe == null) {
+            source.sendFailure(Component.literal("No WyrldRecipe named '" + name + "'."));
+            return 0;
+        }
+        WyrldRecipeStorage.get().save(recipe.withLowerFloors(recipe.lowerFloors().withSharedFloorChance(chance)));
+        source.sendSuccess(() -> Component.literal("Set " + name + "'s shared-floor chance to " + chance + "."), false);
+        return 1;
+    }
+
+    /** hasMobs (2026-11-30) -- replaced the old HasMobs/MobFree Tags. When false, ENEMY markers spawn
+     *  nothing even if the recipe has an enemy pool. */
+    private static int setRecipeHasMobs(CommandSourceStack source, String name, boolean hasMobs) {
+        WyrldRecipe recipe = WyrldRecipeStorage.get().load(name).orElse(null);
+        if (recipe == null) {
+            source.sendFailure(Component.literal("No WyrldRecipe named '" + name + "'."));
+            return 0;
+        }
+        WyrldRecipeStorage.get().save(recipe.withHasMobs(hasMobs));
+        source.sendSuccess(() -> Component.literal("Set " + name + "'s HasMobs to " + hasMobs
+                + (hasMobs && recipe.enemyPool().isEmpty() ? " -- note it has no enemy pool yet, so nothing will spawn until one is added." : ".")), false);
+        return 1;
+    }
+
+    private static int setRecipeMaxDungeonDepth(CommandSourceStack source, String name, int depth) {
+        WyrldRecipe recipe = WyrldRecipeStorage.get().load(name).orElse(null);
+        if (recipe == null) {
+            source.sendFailure(Component.literal("No WyrldRecipe named '" + name + "'."));
+            return 0;
+        }
+        WyrldRecipeStorage.get().save(recipe.withMaxDungeonDepth(depth));
+        source.sendSuccess(() -> Component.literal("Set " + name + "'s MaxDungeonDepth to " + depth
+                + (depth > 0 ? " -- newly generated layouts may now include a Dungeon Entrance." : " -- no Dungeon Entrances will generate.")), false);
         return 1;
     }
 

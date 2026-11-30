@@ -102,6 +102,14 @@ public class TinyWyrldsMod {
         // server-lifecycle event specifically avoids racing whichever stage AutoModpack itself
         // hooks its own "generate-modpack-on-start" behavior to.
         com.github.cerealklla.tinywyrlds.wyrldprint.recipe.WyrldRecipeStorage.get().migrateLegacyTunnelRecipes();
+        // The HasMobs/MobFree Tags were retired 2026-11-30 in favor of WyrldRecipe#hasMobs -- strip
+        // them from every saved recipe and WyrldPrint once, here, for the same AutoModpack reason.
+        int recipesCleaned = com.github.cerealklla.tinywyrlds.wyrldprint.recipe.WyrldRecipeStorage.get().scrubRetiredTags();
+        int printsCleaned = com.github.cerealklla.tinywyrlds.wyrldprint.WyrldPrintStorage.get()
+                .scrubTags(com.github.cerealklla.tinywyrlds.wyrldprint.recipe.WyrldRecipe.RETIRED_TAGS);
+        if (recipesCleaned + printsCleaned > 0) {
+            LOGGER.info("Removed the retired HasMobs/MobFree tags from {} recipe(s) and {} WyrldPrint(s).", recipesCleaned, printsCleaned);
+        }
     }
 
     /** No mod in this suite had ever registered anything into a creative tab before -- every
@@ -128,6 +136,7 @@ public class TinyWyrldsMod {
         event.accept(ModItems.EXIT_PORTAL_LARGE_ITEM.get());
         event.accept(ModItems.TAGGED_LEVER_ITEM.get());
         event.accept(ModItems.TAGGED_BUTTON_ITEM.get());
+        event.accept(ModItems.DUNGEON_ENTRANCE_ITEM.get());
     }
 
     /** Backs {@code workbench.WyrldWorkbenchBlock}'s GUI -- each handler calls straight into the
