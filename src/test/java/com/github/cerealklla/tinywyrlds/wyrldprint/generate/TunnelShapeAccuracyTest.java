@@ -79,53 +79,15 @@ class TunnelShapeAccuracyTest {
         }
         assertValid(result);
         int n = real.size();
-        double[][] gen = new double[n][];
+        List<double[]> gen = new ArrayList<>();
         for (int i = 0; i < n; i++) {
             ShapedTunnelPlanner.Placed e = result.entranceByDoor()[i];
             if (e == null) {
                 return null;
             }
-            gen[i] = new double[]{e.spawnF(), e.spawnL()};
+            gen.add(new double[]{e.spawnF(), e.spawnL()});
         }
-        double rcx = 0, rcz = 0, gcx = 0, gcz = 0;
-        for (int i = 0; i < n; i++) {
-            rcx += real.get(i)[0];
-            rcz += real.get(i)[1];
-            gcx += gen[i][0];
-            gcz += gen[i][1];
-        }
-        rcx /= n;
-        rcz /= n;
-        gcx /= n;
-        gcz /= n;
-        // Complex least squares: g = a * d, a = sum(g * conj(d)) / sum(|d|^2).
-        double num_re = 0, num_im = 0, den = 0;
-        for (int i = 0; i < n; i++) {
-            double dx = real.get(i)[0] - rcx, dz = real.get(i)[1] - rcz;
-            double gx = gen[i][0] - gcx, gz = gen[i][1] - gcz;
-            num_re += gx * dx + gz * dz;
-            num_im += gz * dx - gx * dz;
-            den += dx * dx + dz * dz;
-        }
-        double are = num_re / den, aim = num_im / den;
-        double scale = Math.hypot(are, aim);
-        double realSpan = 0;
-        for (int i = 0; i < n; i++) {
-            for (int j = i + 1; j < n; j++) {
-                realSpan = Math.max(realSpan, Math.hypot(real.get(i)[0] - real.get(j)[0], real.get(i)[1] - real.get(j)[1]));
-            }
-        }
-        double genSpan = scale * realSpan;
-        double worst = 0;
-        for (int i = 0; i < n; i++) {
-            for (int j = i + 1; j < n; j++) {
-                double dx = real.get(i)[0] - real.get(j)[0], dz = real.get(i)[1] - real.get(j)[1];
-                double px = are * dx - aim * dz, pz = are * dz + aim * dx;
-                double gx = gen[i][0] - gen[j][0], gz = gen[i][1] - gen[j][1];
-                worst = Math.max(worst, Math.hypot(gx - px, gz - pz) / genSpan);
-            }
-        }
-        return new double[]{worst, scale};
+        return TunnelShapeMetric.evaluate(real, gen);
     }
 
     /** Structural sanity: no two pieces clash, and exactly one free-placed (root) piece. */
@@ -143,7 +105,8 @@ class TunnelShapeAccuracyTest {
         assertTrue(roots == 1, "expected exactly one root piece, got " + roots);
     }
 
-    record LayoutStats(int runs, int passes, int failures, double meanWorst, double maxWorst, double maxScale, long millis) {
+    record LayoutStats(int runs, int passes, int failures, double meanWorst, double maxWorst, double maxScale, long millis,
+                       long maxMillis, double meanPieces, double meanStubs) {
         double passRate() {
             return passes / (double) runs;
         }
@@ -154,8 +117,17 @@ class TunnelShapeAccuracyTest {
         int passes = 0, failures = 0;
         double sumWorst = 0, maxWorst = 0, maxScale = 0;
         long t0 = System.currentTimeMillis();
+        long maxMillis = 0;
+        double pieces = 0, stubs = 0;
         for (int r = 0; r < runs; r++) {
-            double[] eval = evaluate(doors, ShapedTunnelPlanner.plan(prints, doors, random));
+            long g0 = System.nanoTime();
+            ShapedTunnelPlanner.Result result = ShapedTunnelPlanner.plan(prints, doors, random);
+            maxMillis = Math.max(maxMillis, (System.nanoTime() - g0) / 1_000_000);
+            if (result != null) {
+                pieces += result.placed().size();
+                stubs += result.leftovers().size();
+            }
+            double[] eval = evaluate(doors, result);
             if (eval == null) {
                 failures++;
                 continue;
@@ -168,19 +140,43 @@ class TunnelShapeAccuracyTest {
             }
         }
         int ok = runs - failures;
-        return new LayoutStats(runs, passes, failures, ok == 0 ? Double.NaN : sumWorst / ok, maxWorst, maxScale, System.currentTimeMillis() - t0);
+        return new LayoutStats(runs, passes, failures, ok == 0 ? Double.NaN : sumWorst / ok, maxWorst, maxScale, System.currentTimeMillis() - t0,
+                maxMillis, ok == 0 ? 0 : pieces / ok, ok == 0 ? 0 : stubs / ok);
+    }
+
+    static double span(List<double[]> d) {
+        double m = 0;
+        for (int i = 0; i < d.size(); i++) {
+            for (int j = i + 1; j < d.size(); j++) {
+                m = Math.max(m, Math.hypot(d.get(i)[0] - d.get(j)[0], d.get(i)[1] - d.get(j)[1]));
+            }
+        }
+        return m;
+    }
+
+    static double closestPair(List<double[]> d) {
+        double m = Double.MAX_VALUE;
+        for (int i = 0; i < d.size(); i++) {
+            for (int j = i + 1; j < d.size(); j++) {
+                m = Math.min(m, Math.hypot(d.get(i)[0] - d.get(j)[0], d.get(i)[1] - d.get(j)[1]));
+            }
+        }
+        return m;
     }
 
     static List<double[]> randomLayout(Random random) {
-        int n = 3 + random.nextInt(8); // 3-10 doors
-        double side = 30 + random.nextDouble() * 170;
+        // 2-16 doors (Production already has a 16-door group) over a 20-400 block square, with an
+        // occasional near-collinear "street" layout -- a stress mix, not just the comfortable middle.
+        int n = 2 + random.nextInt(15);
+        double side = 20 + random.nextDouble() * 380;
+        double squash = random.nextDouble() < 0.2 ? 0.08 : 1.0;
         List<double[]> doors = new ArrayList<>();
         int guard = 0;
         while (doors.size() < n && guard++ < 10000) {
-            double[] c = {random.nextDouble() * side, random.nextDouble() * side};
+            double[] c = {random.nextDouble() * side, random.nextDouble() * side * squash};
             boolean ok = true;
             for (double[] d : doors) {
-                if (Math.hypot(c[0] - d[0], c[1] - d[1]) < 8) {
+                if (Math.hypot(c[0] - d[0], c[1] - d[1]) < 7) {
                     ok = false;
                     break;
                 }
@@ -205,8 +201,8 @@ class TunnelShapeAccuracyTest {
             List<double[]> doors = parseGroup(PRODUCTION_GROUPS[g]);
             LayoutStats s = run(prints, doors, runs, 1000 + g);
             allPass &= s.passRate() >= REQUIRED_PASS_RATE;
-            report.append(String.format("  group %d (%2d doors): pass %5.1f%%  failed-to-generate %d  mean worst %.3f  max worst %.3f  max scale %.2f  %d ms%n",
-                    g, doors.size(), 100 * s.passRate(), s.failures(), s.meanWorst(), s.maxWorst(), s.maxScale(), s.millis()));
+            report.append(String.format("  group %d (%2d doors): pass %5.1f%%  failed-to-generate %d  mean worst %.3f  max worst %.3f  max scale %.2f  avg %d ms, max %d ms  pieces %.0f  sealed stubs %.0f%n",
+                    g, doors.size(), 100 * s.passRate(), s.failures(), s.meanWorst(), s.maxWorst(), s.maxScale(), s.millis() / s.runs(), s.maxMillis(), s.meanPieces(), s.meanStubs()));
         }
         System.out.println(report);
         assertTrue(allPass, report.toString());
@@ -230,7 +226,8 @@ class TunnelShapeAccuracyTest {
             if (s.passRate() >= REQUIRED_PASS_RATE) {
                 layoutPasses++;
             } else {
-                worst.append(String.format("    layout %d (%d doors): pass %.0f%%, failed %d, max worst %.3f%n", i, doors.size(), 100 * s.passRate(), s.failures(), s.maxWorst()));
+                worst.append(String.format("    layout %d (%d doors, span %.0f, closest pair %.1f): pass %.0f%%, failed %d, max worst %.3f%n",
+                        i, doors.size(), span(doors), closestPair(doors), 100 * s.passRate(), s.failures(), s.maxWorst()));
             }
         }
         String report = String.format("%nTUNNEL-ACCURACY random layouts: %d/%d layouts pass; %d/%d generations pass (%.1f%%), %d failed to generate%n%s",

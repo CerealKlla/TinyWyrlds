@@ -177,7 +177,13 @@ public final class DebugCommands {
                                 .executes(ctx -> enterNearestEntrance(ctx.getSource()))))
                 .then(Commands.literal("tunnel")
                         .then(Commands.literal("clear")
-                                .executes(ctx -> clearAllTunnelGenerations(ctx.getSource())))));
+                                .executes(ctx -> clearAllTunnelGenerations(ctx.getSource())))
+                        // Dev-only end-to-end check for the shape-preserving Tunnel planner (2026-11-30):
+                        // generates + stamps a real Tunnel for the given door positions ("x,z;x,z;..." or
+                        // "x,y,z;..."), then reports the stamped result -- see testGenerateTunnel.
+                        .then(Commands.literal("testgen")
+                                .then(Commands.argument("doors", StringArgumentType.greedyString())
+                                        .executes(ctx -> testGenerateTunnel(ctx.getSource(), StringArgumentType.getString(ctx, "doors")))))));
     }
 
     private static int saveWyrldPrint(CommandSourceStack source, String name, String typeArg) {
@@ -540,6 +546,72 @@ public final class DebugCommands {
      *  touch, but (unlike this command) can't free the old Wyrld's space, since nothing runs at the
      *  moment of a raw filesystem delete -- this command is the one place that still matters for an
      *  admin who actually wants that space reclaimed, not just a fresh layout. */
+    /** Generates and stamps a real Tunnel for {@code spec}'s door positions (overworld, no real doors
+     *  placed), then checks what actually landed in Wyrld Space: every door's spawn is standing room
+     *  (air at feet and head, something solid below), every door got its own exit portal cells, and
+     *  the spawns' shape error against the real door layout via {@link
+     *  com.github.cerealklla.tinywyrlds.wyrldprint.generate.TunnelShapeMetric} -- the same metric the
+     *  offline accuracy harness uses, measured on the stamped block positions this time. */
+    private static int testGenerateTunnel(CommandSourceStack source, String spec) {
+        java.util.List<net.minecraft.core.GlobalPos> dests = new java.util.ArrayList<>();
+        java.util.List<double[]> realXZ = new java.util.ArrayList<>();
+        try {
+            for (String door : spec.trim().split(";")) {
+                String[] c = door.trim().split(",");
+                int x = Integer.parseInt(c[0].trim());
+                int y = c.length >= 3 ? Integer.parseInt(c[1].trim()) : 64;
+                int z = Integer.parseInt(c[c.length >= 3 ? 2 : 1].trim());
+                dests.add(net.minecraft.core.GlobalPos.of(net.minecraft.world.level.Level.OVERWORLD, new net.minecraft.core.BlockPos(x, y, z)));
+                realXZ.add(new double[]{x, z});
+            }
+        } catch (RuntimeException e) {
+            source.sendFailure(Component.literal("Doors must look like 'x,z;x,z;...' or 'x,y,z;...'"));
+            return 0;
+        }
+        if (dests.size() < 2) {
+            source.sendFailure(Component.literal("A Tunnel needs at least 2 doors."));
+            return 0;
+        }
+        String recipeName = "TunnelTestGen";
+        com.github.cerealklla.tinywyrlds.api.TinyWyrlds.ensureTunnelRecipeExists(recipeName, 1);
+        WyrldRecipe recipe = WyrldRecipeStorage.get().load(recipeName).orElse(null);
+        if (recipe == null) {
+            source.sendFailure(Component.literal("Couldn't create the test Tunnel recipe."));
+            return 0;
+        }
+        long started = System.nanoTime();
+        OneOffGenerator.TunnelGenerateResult result = OneOffGenerator.generateTunnel(source.getServer(), recipe, dests,
+                com.github.cerealklla.tinywyrlds.instance.WyrldLifecycle.INSTANCED);
+        long millis = (System.nanoTime() - started) / 1_000_000;
+        if (result == null) {
+            source.sendFailure(Component.literal("Tunnel generation failed (see log)."));
+            return 0;
+        }
+        ServerLevel wyrld = source.getServer().getLevel(com.github.cerealklla.tinywyrlds.space.WyrldSpaceDimension.KEY);
+        int standable = 0;
+        java.util.List<double[]> generatedXZ = new java.util.ArrayList<>();
+        for (net.minecraft.core.BlockPos spawn : result.spawns()) {
+            generatedXZ.add(new double[]{spawn.getX(), spawn.getZ()});
+            if (wyrld != null && wyrld.getBlockState(spawn).isAir() && wyrld.getBlockState(spawn.above()).isAir()
+                    && !wyrld.getBlockState(spawn.below()).isAir()) {
+                standable++;
+            }
+        }
+        StringBuilder portals = new StringBuilder();
+        for (net.minecraft.core.GlobalPos dest : dests) {
+            long cells = result.instance().exitBindings().stream().filter(b -> b.destination().equals(dest)).count();
+            portals.append(portals.length() == 0 ? "" : ",").append(cells);
+        }
+        double[] metric = com.github.cerealklla.tinywyrlds.wyrldprint.generate.TunnelShapeMetric.evaluate(realXZ, generatedXZ);
+        String message = String.format(
+                "Tunnel testgen: %d doors in %d ms -- worst door pair %.1f%% off (limit 5%%), scale %.2f (area %.2fx, limit 2x), standable spawns %d/%d, exit portal cells per door [%s], wyrld %s, first spawn %s",
+                dests.size(), millis, 100 * metric[0], metric[1], metric[1] * metric[1], standable, dests.size(), portals,
+                result.instance().id(), result.spawns().get(0).toShortString());
+        source.sendSuccess(() -> Component.literal(message), false);
+        com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info(message);
+        return 1;
+    }
+
     private static int clearAllTunnelGenerations(CommandSourceStack source) {
         WyrldSpaceData data = WyrldSpaceData.get(source.getServer());
         var legacyAssignments = data.allTunnelAssignments();

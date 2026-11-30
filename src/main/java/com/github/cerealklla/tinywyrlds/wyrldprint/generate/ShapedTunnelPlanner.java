@@ -3,12 +3,10 @@ package com.github.cerealklla.tinywyrlds.wyrldprint.generate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Random;
-import java.util.Set;
 
 import com.github.cerealklla.tinywyrlds.wyrldprint.WyrldPrintCell;
 import com.github.cerealklla.tinywyrlds.wyrldprint.WyrldPrintPoint;
@@ -64,16 +62,24 @@ final class ShapedTunnelPlanner {
     static final double MAX_SCALE = 1.35;
     /** Large layouts are shrunk toward this span (in cells) to keep piece counts sane. */
     static final double TARGET_SPAN_CELLS = 150.0;
+    static final double MIN_PAIR_CELLS = 16.0;
+    /** Stop retrying once every door is within this fraction of the span of its target. */
+    static final double GOOD_ENOUGH_FRACTION = 0.018;
     static final int ATTEMPTS = 8;
     static final int MAX_EXPANSIONS_PER_EDGE = 6000;
-    static final double HEURISTIC_WEIGHT = 1.6;
+    static final int SATISFICE_AFTER = 1200;
+    static final double HEURISTIC_WEIGHT = 2.5;
     static final double PIECE_PENALTY = 1.0;
-    static final double TURN_PENALTY = 4.0;
+    /** Cost per exit a corridor piece leaves unused (each becomes a sealed stub) -- keeps corridors
+     *  built from straight pieces, with junction pieces only where a turn is actually needed. */
+    static final double STUB_PENALTY = 12.0;
     static final double FORK_TOLERANCE = 4.0;
     static final double MIN_FORK_LEAF_DISTANCE = 11.0;
     static final double CONTRACT_DISTANCE = 7.0;
     /** Extra cost for starting an edge from some other leftover stub instead of its assigned exit. */
     static final double LEFTOVER_SEED_COST = 8.0;
+    static final double RESERVE_RADIUS = 5.0;
+    static final double RESERVE_PENALTY = 60.0;
 
     // ------------------------------------------------------------------------------------------
     // Geometry
@@ -159,6 +165,8 @@ final class ShapedTunnelPlanner {
         final Shape shape;
         final int of, ol, oy;
         final Pt consumed;
+        /** {@link Space#conflicts} visit stamp -- dedupes a piece spanning several buckets without allocating a set per query. */
+        int visitStamp;
 
         Placed(Shape shape, int of, int ol, int oy, Pt consumed) {
             this.shape = shape;
@@ -252,8 +260,10 @@ final class ShapedTunnelPlanner {
             }
         }
 
+        private int stamp;
+
         boolean conflicts(Placed cand) {
-            Set<Placed> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+            int visit = ++stamp;
             for (int bf = Math.floorDiv(cand.minF(), BUCKET); bf <= Math.floorDiv(cand.maxF(), BUCKET); bf++) {
                 for (int bl = Math.floorDiv(cand.minL(), BUCKET); bl <= Math.floorDiv(cand.maxL(), BUCKET); bl++) {
                     List<Placed> list = buckets.get(((long) bf << 32) ^ (bl & 0xFFFFFFFFL));
@@ -261,7 +271,11 @@ final class ShapedTunnelPlanner {
                         continue;
                     }
                     for (Placed p : list) {
-                        if (seen.add(p) && cand.conflictsWith(p)) {
+                        if (p.visitStamp == visit) {
+                            continue;
+                        }
+                        p.visitStamp = visit;
+                        if (cand.conflictsWith(p)) {
                             return true;
                         }
                     }
@@ -337,7 +351,16 @@ final class ShapedTunnelPlanner {
                 realSpan = Math.max(realSpan, Math.hypot(doorsXZ.get(i)[0] - doorsXZ.get(j)[0], doorsXZ.get(i)[1] - doorsXZ.get(j)[1]));
             }
         }
-        double scale = realSpan <= 0 ? 1.0 : Math.min(MAX_SCALE, TARGET_SPAN_CELLS / realSpan);
+        double minPair = Double.MAX_VALUE;
+        for (int i = 0; i < n; i++) {
+            for (int j = i + 1; j < n; j++) {
+                minPair = Math.min(minPair, Math.hypot(doorsXZ.get(i)[0] - doorsXZ.get(j)[0], doorsXZ.get(i)[1] - doorsXZ.get(j)[1]));
+            }
+        }
+        // Shrink a sprawling layout toward TARGET_SPAN_CELLS, but never so far that the two closest
+        // doors end up nearer than MIN_PAIR_CELLS (their entrances physically need the room).
+        double scale = realSpan <= 0 ? 1.0
+                : Math.min(MAX_SCALE, Math.max(TARGET_SPAN_CELLS / realSpan, minPair <= 0 ? 0 : MIN_PAIR_CELLS / minPair));
         double span = realSpan * scale;
         double leafTolerance = Math.max(1.0, 0.012 * span);
 
@@ -355,7 +378,9 @@ final class ShapedTunnelPlanner {
             if (r != null && (best == null || r.maxError() < best.maxError())) {
                 best = r;
             }
-            if (best != null && best.maxError() <= leafTolerance) {
+            // Two doors each off by at most GOOD_ENOUGH_FRACTION of the span keep every pair within
+            // twice that -- comfortably inside the 5% acceptance target, so stop retrying.
+            if (best != null && best.maxError() <= GOOD_ENOUGH_FRACTION * span) {
                 break;
             }
         }
@@ -396,6 +421,8 @@ final class ShapedTunnelPlanner {
         final Placed[] entranceByDoor;
         final double[] doorErrors;
         final double entranceReach;
+        /** Doors whose entrance is already placed -- every other door's target spot is kept clear. */
+        final boolean[] routed;
 
         Attempt(double[][] targets, List<Shape> corridor, List<Shape> junctions, List<Shape> entrances,
                 double leafTolerance, double span, Random random, int attemptIndex) {
@@ -415,6 +442,7 @@ final class ShapedTunnelPlanner {
                 reach = Math.max(reach, Math.abs(s.spawnF - p.f()) + Math.abs(s.spawnL - p.l()) + 1);
             }
             this.entranceReach = reach;
+            this.routed = new boolean[targets.length];
         }
 
         Result run() {
@@ -424,6 +452,7 @@ final class ShapedTunnelPlanner {
             Placed rootEntrance = bestFreeEntrance(root, first);
             space.add(rootEntrance);
             entranceByDoor[root.id] = rootEntrance;
+            routed[root.id] = true;
             doorErrors[root.id] = Math.hypot(rootEntrance.spawnF() - root.f, rootEntrance.spawnL() - root.l);
             Open start = rootEntrance.openAt(rootEntrance.shape.points.get(0));
             if (!route(first, start)) {
@@ -659,6 +688,7 @@ final class ShapedTunnelPlanner {
                 }
                 commit(path, from);
                 entranceByDoor[node.id] = path.terminal;
+                routed[node.id] = true;
                 doorErrors[node.id] = path.error;
                 return true;
             }
@@ -784,7 +814,14 @@ final class ShapedTunnelPlanner {
                 if (t != null && (bestTerminal == null || t.rank() < bestTerminal.rank())) {
                     bestTerminal = t;
                     bestNode = cur;
-                    boolean good = kids == null ? t.error() <= leafTolerance : t.error() <= FORK_TOLERANCE && t.rank() < FORK_TOLERANCE + 0.5;
+                }
+                if (bestTerminal != null) {
+                    // Exact-enough terminal: stop. After SATISFICE_AFTER expansions, also accept one
+                    // within twice the tolerance rather than burning the whole budget chasing the last
+                    // cell or two (a real profile: ~8% of searches were doing exactly that).
+                    double slack = expansions > SATISFICE_AFTER ? 2.0 : 1.0;
+                    boolean good = kids == null ? bestTerminal.error() <= leafTolerance * slack
+                            : bestTerminal.error() <= FORK_TOLERANCE * slack && bestTerminal.rank() < (FORK_TOLERANCE + 0.5) * slack;
                     if (good) {
                         break;
                     }
@@ -801,7 +838,8 @@ final class ShapedTunnelPlanner {
                         if (collides(cand, cur)) {
                             continue;
                         }
-                        double penalty = PIECE_PENALTY + (s.points.size() > 2 ? TURN_PENALTY : 0);
+                        double penalty = PIECE_PENALTY + STUB_PENALTY * (s.points.size() - 2);
+                        penalty += reservedPenalty(cand, kids == null ? node.id : -1);
                         for (Pt exit : s.points) {
                             if (exit == cand.consumed) {
                                 continue;
@@ -813,6 +851,7 @@ final class ShapedTunnelPlanner {
                     }
                 }
             }
+            debug("search " + (kids == null ? "leaf" : "junction") + " expansions=" + expansions + " open=" + open.size() + " best=" + (bestTerminal == null ? "none" : String.format("%.1f", bestTerminal.rank())));
             if (bestTerminal == null) {
                 return null;
             }
@@ -836,6 +875,25 @@ final class ShapedTunnelPlanner {
             path.childExits = bestTerminal.childExits();
             path.childExitPts = bestTerminal.childExitPts();
             return path;
+        }
+
+        /** A corridor piece crossing another not-yet-routed door's target spot would leave that door
+         *  nowhere to go -- a real profile of the dense 16-door Production group showed exactly this
+         *  (later doors stuck 5-10 cells off target). Soft, not forbidden, so a genuinely tight layout
+         *  still routes. */
+        private double reservedPenalty(Placed cand, int ownDoor) {
+            double penalty = 0;
+            for (int i = 0; i < targets.length; i++) {
+                if (routed[i] || i == ownDoor) {
+                    continue;
+                }
+                double df = Math.max(0, Math.max(cand.minF() - targets[i][0], targets[i][0] - cand.maxF()));
+                double dl = Math.max(0, Math.max(cand.minL() - targets[i][1], targets[i][1] - cand.maxL()));
+                if (df * df + dl * dl < RESERVE_RADIUS * RESERVE_RADIUS) {
+                    penalty += RESERVE_PENALTY;
+                }
+            }
+            return penalty;
         }
 
         private static double h(Open fr, double tf, double tl, double reach) {
