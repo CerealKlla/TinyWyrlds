@@ -27,6 +27,13 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register("tunnel_door", () -> new BlockEntityType<>(
                     TunnelDoorBlockEntity::new, ModBlocks.TUNNEL_DOOR.get()));
 
+    /** Spawn markers' optional group (2026-11-30, arenas) -- one type covering every marker block. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.github.cerealklla.tinywyrlds.wyrldprint.marker.MarkerBlockEntity>> MARKER =
+            BLOCK_ENTITIES.register("marker", () -> new BlockEntityType<>(
+                    com.github.cerealklla.tinywyrlds.wyrldprint.marker.MarkerBlockEntity::new,
+                    ModBlocks.MARKERS.values().stream().map(net.neoforged.neoforge.registries.DeferredBlock::get)
+                            .toArray(net.minecraft.world.level.block.Block[]::new)));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DungeonEntranceBlockEntity>> DUNGEON_ENTRANCE =
             BLOCK_ENTITIES.register("dungeon_entrance", () -> new BlockEntityType<>(
                     DungeonEntranceBlockEntity::new, ModBlocks.DUNGEON_ENTRANCE.get()));

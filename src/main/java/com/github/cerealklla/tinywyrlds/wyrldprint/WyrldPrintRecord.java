@@ -21,7 +21,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 public record WyrldPrintRecord(int templateVersion, String name, String author, WyrldPrintType type,
                                 int forwardSize, int lateralSize, int minY, int maxY,
                                 List<WyrldPrintCell> cells, List<WyrldPrintPoint> points,
-                                List<WyrldPrintSpawn> spawnPoints, long savedAt, List<String> tags) {
+                                List<WyrldPrintSpawn> spawnPoints, long savedAt, List<String> tags,
+                                com.github.cerealklla.tinywyrlds.arena.ArenaSpec arena) {
 
     public static final int CURRENT_TEMPLATE_VERSION = 1;
 
@@ -43,16 +44,25 @@ public record WyrldPrintRecord(int templateVersion, String name, String author, 
             // filter which prints a tag-constrained recipe can ever pick. Absent/empty is the only
             // state every pre-existing saved print has, and must mean "never matches a tag-filtered
             // query" -- see OneOffGenerator#matchesTags' own doc for why that's not the same as "no tags = match anything."
-            Codec.STRING.listOf().optionalFieldOf("tags", List.of()).forGetter(WyrldPrintRecord::tags)
+            Codec.STRING.listOf().optionalFieldOf("tags", List.of()).forGetter(WyrldPrintRecord::tags),
+            // Added 2026-11-30 (Arenas, design-document.md): an ARENA print's rule list + per-group mob/boss/NPC
+            // settings. Empty for every other print.
+            com.github.cerealklla.tinywyrlds.arena.ArenaSpec.CODEC.optionalFieldOf("arena", com.github.cerealklla.tinywyrlds.arena.ArenaSpec.EMPTY)
+                    .forGetter(WyrldPrintRecord::arena)
     ).apply(i, WyrldPrintRecord::new));
 
     public WyrldPrintRecord withSavedAt(long newSavedAt) {
         return new WyrldPrintRecord(templateVersion, name, author, type, forwardSize, lateralSize, minY, maxY,
-                cells, points, spawnPoints, newSavedAt, tags);
+                cells, points, spawnPoints, newSavedAt, tags, arena);
     }
 
     public WyrldPrintRecord withTags(List<String> newTags) {
         return new WyrldPrintRecord(templateVersion, name, author, type, forwardSize, lateralSize, minY, maxY,
-                cells, points, spawnPoints, savedAt, newTags);
+                cells, points, spawnPoints, savedAt, newTags, arena);
+    }
+
+    public WyrldPrintRecord withArena(com.github.cerealklla.tinywyrlds.arena.ArenaSpec newArena) {
+        return new WyrldPrintRecord(templateVersion, name, author, type, forwardSize, lateralSize, minY, maxY,
+                cells, points, spawnPoints, savedAt, tags, newArena);
     }
 }

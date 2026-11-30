@@ -26,10 +26,16 @@ public final class TagInteractListener {
         if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != WyrldSpaceDimension.KEY) {
             return;
         }
-        if (!(level.getBlockEntity(event.getPos()) instanceof TaggedInteractiveBlockEntity tagged)) {
+        // Spawn markers take a group the same way (2026-11-30, arenas -- see marker.MarkerBlockEntity).
+        String current;
+        if (level.getBlockEntity(event.getPos()) instanceof TaggedInteractiveBlockEntity tagged) {
+            current = tagged.tag();
+        } else if (level.getBlockEntity(event.getPos()) instanceof com.github.cerealklla.tinywyrlds.wyrldprint.marker.MarkerBlockEntity marker) {
+            current = marker.group();
+        } else {
             return;
         }
         event.setCanceled(true);
-        PacketDistributor.sendToPlayer(player, new OpenTagPromptPayload(event.getPos(), tagged.tag()));
+        PacketDistributor.sendToPlayer(player, new OpenTagPromptPayload(event.getPos(), current));
     }
 }

@@ -142,10 +142,16 @@ public final class WyrldPrintCapture {
                 for (int y = boxMinY; y <= boxMaxY; y++) {
                     BlockPos pos = new BlockPos(x, y, z);
                     BlockState state = clearToAir.containsKey(pos) ? Blocks.AIR.defaultBlockState() : level.getBlockState(pos);
-                    Optional<String> tag = !clearToAir.containsKey(pos)
-                            && level.getBlockEntity(pos) instanceof com.github.cerealklla.tinywyrlds.wyrldprint.interactive.TaggedInteractiveBlockEntity tagged
-                            && !tagged.tag().isBlank()
-                            ? Optional.of(tagged.tag()) : Optional.empty();
+                    Optional<String> tag = Optional.empty();
+                    if (!clearToAir.containsKey(pos)) {
+                        if (level.getBlockEntity(pos) instanceof com.github.cerealklla.tinywyrlds.wyrldprint.interactive.TaggedInteractiveBlockEntity tagged
+                                && !tagged.tag().isBlank()) {
+                            tag = Optional.of(tagged.tag());
+                        } else if (level.getBlockEntity(pos) instanceof com.github.cerealklla.tinywyrlds.wyrldprint.marker.MarkerBlockEntity marker
+                                && !marker.group().isBlank()) {
+                            tag = Optional.of(marker.group()); // a spawn marker's arena group (2026-11-30)
+                        }
+                    }
                     cells.add(new WyrldPrintCell(x - minX, z - originLateral, y - WyrldManager.BASELINE_Y, state, tag));
                 }
             }
@@ -165,7 +171,7 @@ public final class WyrldPrintCapture {
 
         WyrldPrintRecord record = new WyrldPrintRecord(WyrldPrintRecord.CURRENT_TEMPLATE_VERSION, name, author, type,
                 maxX - minX + 1, maxZ - minZ + 1, boxMinY - WyrldManager.BASELINE_Y, boxMaxY - WyrldManager.BASELINE_Y,
-                cells, points, spawnPoints, 0L, List.of());
+                cells, points, spawnPoints, 0L, List.of(), com.github.cerealklla.tinywyrlds.arena.ArenaSpec.EMPTY);
         return CaptureResult.success(record);
     }
 

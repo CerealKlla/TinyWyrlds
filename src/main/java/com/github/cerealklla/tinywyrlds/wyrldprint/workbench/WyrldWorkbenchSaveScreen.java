@@ -21,7 +21,7 @@ import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
  *  back into this screen. */
 public class WyrldWorkbenchSaveScreen extends Screen {
 
-    private static final String[] TYPES = {"room", "connector", "entrance", "tutorial"};
+    private static final String[] TYPES = {"room", "connector", "entrance", "tutorial", "arena"};
     private static final int TAG_BUTTON_WIDTH = 90;
     private static final int TAG_BUTTON_HEIGHT = 18;
     private static final int TAG_COLUMNS = 4;

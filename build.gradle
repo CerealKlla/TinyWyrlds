@@ -79,6 +79,8 @@ dependencies {
     // contribution system. Sibling repo, not published anywhere -- run ../Nuclyus's own build (or
     // the suite's sync-mods.sh) at least once before building this project.
     compileOnly files("../Nuclyus/build/libs/nuclyus-${nuclyus_version}.jar")
+    // Optional soft dependency (2026-11-30): arena NPCs answer local chat/voice through Audyble when it's loaded.
+    compileOnly files("../Audyble/build/libs/audyble-${audyble_version}.jar")
     testCompileOnly files("../Nuclyus/build/libs/nuclyus-${nuclyus_version}.jar")
     testRuntimeOnly files("../Nuclyus/build/libs/nuclyus-${nuclyus_version}.jar")
     // Optional soft dependencies (see neoforge.mods.toml) -- each actual call site is guarded

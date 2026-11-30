@@ -114,6 +114,9 @@ public final class WyrldPrintPlacement {
             if (cell.tag().isPresent()
                     && level.getBlockEntity(pos) instanceof com.github.cerealklla.tinywyrlds.wyrldprint.interactive.TaggedInteractiveBlockEntity tagged) {
                 tagged.setTag(cell.tag().get());
+            } else if (cell.tag().isPresent()
+                    && level.getBlockEntity(pos) instanceof com.github.cerealklla.tinywyrlds.wyrldprint.marker.MarkerBlockEntity marker) {
+                marker.setGroup(cell.tag().get()); // a spawn marker's arena group (2026-11-30)
             }
         }
 

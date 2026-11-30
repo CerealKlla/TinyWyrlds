@@ -197,6 +197,68 @@ public final class OneOffGenerator {
         return doors.size();
     }
 
+    /** Registers every ARENA piece just stamped with the arena engine -- its footprint, its grouped enemy/NPC
+     *  markers, and the recipe's enemy pool as the default mobs (2026-11-30, see arena.ArenaManager). */
+    private static void registerArenas(MinecraftServer server, WyrldInstanceRecord instance, List<Placement> placements,
+                                       Map<Placement, List<com.github.cerealklla.tinywyrlds.arena.ArenaData.Spot>> arenaSpots,
+                                       int worldForwardOffset, int worldLateralOffset, WyrldRecipe recipe) {
+        List<net.minecraft.resources.Identifier> defaultMobs = recipe == null ? List.of()
+                : recipe.enemyPool().stream().map(WyrldEntityEntry::entityTypeId).toList();
+        for (Placement placement : placements) {
+            if (placement.record().type() != WyrldPrintType.ARENA) {
+                continue;
+            }
+            int[] box = worldBoundingBox(placement);
+            BlockPos min = new BlockPos(worldForwardOffset + box[0], WyrldManager.BASELINE_Y + box[4], worldLateralOffset + box[2]);
+            BlockPos max = new BlockPos(worldForwardOffset + box[1], WyrldManager.BASELINE_Y + box[5], worldLateralOffset + box[3]);
+            com.github.cerealklla.tinywyrlds.arena.ArenaManager.register(server, instance.id(), placement.record().name(), min, max,
+                    arenaSpots.getOrDefault(placement, List.of()), defaultMobs, placement.record().arena());
+        }
+    }
+
+    /** ARENA prints a recipe's arena settings allow: every one of {@code arena.tags()}, preferring ones that also
+     *  carry all of the recipe's own tags (so a sewer gets a sewer-styled arena). Empty when the chance is 0. */
+    private static List<WyrldPrintRecord> arenaPool(List<String> requiredTags, com.github.cerealklla.tinywyrlds.wyrldprint.recipe.ArenaSettings arena) {
+        if (arena.chance() <= 0) {
+            return List.of();
+        }
+        List<WyrldPrintRecord> all = WyrldPrintStorage.get().listAll().stream()
+                .filter(r -> r.type() == WyrldPrintType.ARENA && r.tags().containsAll(arena.tags()))
+                .toList();
+        List<WyrldPrintRecord> themed = all.stream().filter(r -> r.tags().containsAll(requiredTags)).toList();
+        return themed.isEmpty() ? all : themed;
+    }
+
+    /**
+     * Places one arena, if the recipe's chance roll succeeds (design-document.md "Arenas", 2026-11-30: "a
+     * parameter on the recipe... it may or may not be added when the dungeon itself is generated"), at the end
+     * of the longest branch: the open frontier farthest from the dungeon's origin, falling back to the next few
+     * if it doesn't fit there. Its other connector points are sealed (added to {@code sealOut}) -- the arena is
+     * a dead end; any way onward is the author's own (e.g. a lever-opened Dungeon Entrance inside it).
+     */
+    private static void maybePlaceArena(List<Placement> placements, List<Frontier> openFrontiers, Map<LocalPos, Boolean> occupied,
+                                        List<WyrldPrintRecord> arenaPool, double chance, RandomSource random, List<Frontier> sealOut) {
+        if (arenaPool.isEmpty() || openFrontiers.isEmpty() || random.nextDouble() >= chance) {
+            return;
+        }
+        List<Frontier> farthestFirst = new ArrayList<>(openFrontiers);
+        farthestFirst.sort(Comparator.comparingLong((Frontier f) ->
+                (long) f.worldForward() * f.worldForward() + (long) f.worldLateral() * f.worldLateral()).reversed());
+        for (Frontier frontier : farthestFirst.subList(0, Math.min(6, farthestFirst.size()))) {
+            Placement placed = tryPlace(frontier, shuffled(arenaPool, random), occupied, random);
+            if (placed != null) {
+                openFrontiers.remove(frontier);
+                placements.add(placed);
+                occupied.putAll(cellStates(placed));
+                addFrontiers(sealOut, placed);
+                com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info("OneOffGenerator: placed arena '{}'", placed.record().name());
+                logPlacement(placed);
+                return;
+            }
+        }
+        com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info("OneOffGenerator: arena rolled but none fit at the farthest openings");
+    }
+
     /** Where a player should stand when coming back up through a Dungeon Entrance's door -- the
      *  open cell in front of it (the side a placing player stood on first, then the other side), so
      *  a shared floor's exit portal never drops someone inside the closed door itself. */
@@ -233,7 +295,8 @@ public final class OneOffGenerator {
     private static GenerateResult generate(MinecraftServer server, int minRooms, int maxRooms, WyrldRecipe recipe) {
         PlanResult plan = planPlacements(minRooms, maxRooms, recipe == null ? Optional.empty() : recipe.entranceName(),
                 recipe != null && recipe.useLatestTutorialPrint(), recipe == null ? List.of() : recipe.tags(),
-                recipe == null ? 0 : recipe.maxDungeonDepth());
+                recipe == null ? 0 : recipe.maxDungeonDepth(),
+                recipe == null ? com.github.cerealklla.tinywyrlds.wyrldprint.recipe.ArenaSettings.NONE : recipe.arena());
         if (plan == null) {
             return null;
         }
@@ -312,7 +375,8 @@ public final class OneOffGenerator {
      *  investigate. @return each placed piece as {@code "<type>:<name>"}, or an empty list if no
      *  ROOM/ENTRANCE WyrldPrints are saved at all. */
     public static List<String> planOnceForDebug(int minRooms, int maxRooms) {
-        PlanResult plan = planPlacements(minRooms, maxRooms, Optional.empty(), false, List.of(), 0);
+        PlanResult plan = planPlacements(minRooms, maxRooms, Optional.empty(), false, List.of(), 0,
+                com.github.cerealklla.tinywyrlds.wyrldprint.recipe.ArenaSettings.NONE);
         if (plan == null) {
             return List.of();
         }
@@ -342,7 +406,8 @@ public final class OneOffGenerator {
 
     @SuppressWarnings("deprecation")
     private static PlanResult planPlacements(int minRooms, int maxRooms, Optional<String> entranceName,
-                                               boolean useLatestTutorialPrint, List<String> requiredTags, int maxDungeonDepth) {
+                                               boolean useLatestTutorialPrint, List<String> requiredTags, int maxDungeonDepth,
+                                               com.github.cerealklla.tinywyrlds.wyrldprint.recipe.ArenaSettings arena) {
         List<WyrldPrintRecord> dungeonEntrances = dungeonEntrancePool(requiredTags, maxDungeonDepth);
         List<WyrldPrintRecord> rooms = WyrldPrintStorage.get().listAll().stream()
                 .filter(r -> r.type() == WyrldPrintType.ROOM).filter(r -> matchesTags(r, requiredTags)).toList();
@@ -479,6 +544,9 @@ public final class OneOffGenerator {
             }
             logPlacement(placed);
         }
+
+        // An arena, if the recipe asks for one, at the end of the longest branch (2026-11-30).
+        maybePlaceArena(placements, openFrontiers, occupied, arenaPool(requiredTags, arena), arena.chance(), random, unresolvedFrontiers);
 
         // Closing pass: once growth stops (room target hit, or the growth budget ran out), every
         // *remaining* open frontier must still be resolved with a 1-door endcap room -- never left
@@ -938,7 +1006,7 @@ public final class OneOffGenerator {
     /** Every piece pool one generation draws from -- all already filtered to the recipe's tags. */
     private record PiecePools(List<WyrldPrintRecord> entrances, List<WyrldPrintRecord> connectors, List<WyrldPrintRecord> rooms,
                               List<WyrldPrintRecord> multiDoorRooms, List<WyrldPrintRecord> endcapRooms,
-                              List<WyrldPrintRecord> dungeonEntrances) {
+                              List<WyrldPrintRecord> dungeonEntrances, List<WyrldPrintRecord> arenas, double arenaChance) {
         static PiecePools forRecipe(WyrldRecipe recipe) {
             List<WyrldPrintRecord> all = WyrldPrintStorage.get().listAll();
             List<WyrldPrintRecord> entrances = all.stream().filter(r -> r.type() == WyrldPrintType.ENTRANCE).filter(r -> matchesTags(r, recipe.tags())).toList();
@@ -947,7 +1015,8 @@ public final class OneOffGenerator {
             return new PiecePools(entrances, connectors, rooms,
                     rooms.stream().filter(r -> r.points().size() > 1).toList(),
                     rooms.stream().filter(r -> r.points().size() == 1).toList(),
-                    dungeonEntrancePool(recipe.tags(), recipe.maxDungeonDepth()));
+                    dungeonEntrancePool(recipe.tags(), recipe.maxDungeonDepth()),
+                    arenaPool(recipe.tags(), recipe.arena()), recipe.arena().chance());
         }
     }
 
@@ -989,6 +1058,7 @@ public final class OneOffGenerator {
                 roomsPlaced++;
             }
         }
+        maybePlaceArena(placements, openFrontiers, occupied, pools.arenas(), pools.arenaChance(), random, unresolved);
         int closingBudget = Math.max(50, openFrontiers.size() * 30);
         int closingAttempts = 0;
         while (!openFrontiers.isEmpty() && closingAttempts < closingBudget) {
@@ -1240,6 +1310,7 @@ public final class OneOffGenerator {
         int worldForwardOffset = inner.x1() + MARGIN - minF;
         int worldLateralOffset = inner.z1() + MARGIN - minL;
 
+        Map<Placement, List<com.github.cerealklla.tinywyrlds.arena.ArenaData.Spot>> arenaSpots = new java.util.IdentityHashMap<>();
         record PendingCell(BlockPos pos, BlockState state, int y, LocalPos localPos) {
         }
         List<PendingCell> pending = new ArrayList<>();
@@ -1263,7 +1334,12 @@ public final class OneOffGenerator {
                     finalState = isConnectorArtifact(rotated) ? Blocks.AIR.defaultBlockState() : rotated;
                 }
                 BlockPos worldPos = new BlockPos(worldX, worldY, worldZ);
-                if (recipe != null && finalState.getBlock() instanceof MarkerBlock marker) {
+                if (placement.record().type() == WyrldPrintType.ARENA && finalState.getBlock() instanceof MarkerBlock arenaMarker
+                        && (arenaMarker.kind() == MarkerKind.ENEMY || arenaMarker.kind() == MarkerKind.FRIENDLY)) {
+                    arenaSpots.computeIfAbsent(placement, p -> new ArrayList<>())
+                            .add(new com.github.cerealklla.tinywyrlds.arena.ArenaData.Spot(worldPos, arenaMarker.kind().name(), cell.tag().orElse("")));
+                    finalState = Blocks.AIR.defaultBlockState();
+                } else if (recipe != null && finalState.getBlock() instanceof MarkerBlock marker) {
                     markerSpots.add(new MarkerSpot(worldPos, marker.kind()));
                     finalState = Blocks.AIR.defaultBlockState();
                 }
@@ -1274,6 +1350,7 @@ public final class OneOffGenerator {
         for (PendingCell cell : pending) {
             level.setBlock(cell.pos(), cell.state(), 3);
         }
+        registerArenas(server, instance, plan.placements(), arenaSpots, worldForwardOffset, worldLateralOffset, recipe);
         int dungeonEntranceCount = linkDungeonEntrances(level, pending.stream().map(PendingCell::pos).toList(), recipe);
         List<BlockPos> enemySpots = markerSpots.stream().filter(s -> s.kind() == MarkerKind.ENEMY).map(MarkerSpot::pos).toList();
 
@@ -1705,6 +1782,7 @@ public final class OneOffGenerator {
         }
         List<PendingCell> pending = new ArrayList<>();
         List<MarkerSpot> markerSpots = new ArrayList<>();
+        Map<Placement, List<com.github.cerealklla.tinywyrlds.arena.ArenaData.Spot>> arenaSpots = new java.util.IdentityHashMap<>();
         for (Placement placement : placements) {
             for (WyrldPrintCell cell : placement.record().cells()) {
                 int[] rotatedFL = rotateForwardLateral(cell.relForward(), cell.relLateral(), placement.rotation());
@@ -1723,7 +1801,14 @@ public final class OneOffGenerator {
                     finalState = isConnectorArtifact(rotated) ? Blocks.AIR.defaultBlockState() : rotated;
                 }
                 BlockPos worldPos = new BlockPos(worldX, worldY, worldZ);
-                if (recipe != null && finalState.getBlock() instanceof MarkerBlock marker) {
+                if (placement.record().type() == WyrldPrintType.ARENA && finalState.getBlock() instanceof MarkerBlock arenaMarker
+                        && (arenaMarker.kind() == MarkerKind.ENEMY || arenaMarker.kind() == MarkerKind.FRIENDLY)) {
+                    // Arena enemy/NPC markers never spawn on generation -- only the arena's own rules spawn
+                    // them, by group (2026-11-30, see arena.ArenaManager). Loot/interactive markers fill as usual.
+                    arenaSpots.computeIfAbsent(placement, p -> new ArrayList<>())
+                            .add(new com.github.cerealklla.tinywyrlds.arena.ArenaData.Spot(worldPos, arenaMarker.kind().name(), cell.tag().orElse("")));
+                    finalState = Blocks.AIR.defaultBlockState();
+                } else if (recipe != null && finalState.getBlock() instanceof MarkerBlock marker) {
                     markerSpots.add(new MarkerSpot(worldPos, marker.kind()));
                     finalState = Blocks.AIR.defaultBlockState();
                 }
@@ -1741,6 +1826,7 @@ public final class OneOffGenerator {
                 tagged.setTagAndInstance(cell.tag().get(), instance.id());
             }
         }
+        registerArenas(server, instance, placements, arenaSpots, worldForwardOffset, worldLateralOffset, recipe);
         int dungeonEntranceCount = linkDungeonEntrances(level, pending.stream().map(PendingCell::pos).toList(), recipe);
         List<BlockPos> enemySpots = markerSpots.stream().filter(s -> s.kind() == MarkerKind.ENEMY).map(MarkerSpot::pos).toList();
 

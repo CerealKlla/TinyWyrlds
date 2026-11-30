@@ -110,6 +110,59 @@ public final class DebugCommands {
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> testDungeonEntrance(ctx.getSource(),
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"))))))
+                // Arenas (2026-11-30, design-document.md "Arenas"): edit an ARENA WyrldPrint's rule list and
+                // per-group settings; saved straight onto the print. `live` shows running arenas.
+                .then(Commands.literal("arena")
+                        .then(Commands.literal("rule")
+                                .then(Commands.literal("add")
+                                        .then(Commands.argument("print", StringArgumentType.string())
+                                                .then(Commands.argument("id", StringArgumentType.word())
+                                                        .then(Commands.argument("rule", StringArgumentType.greedyString())
+                                                                .executes(ctx -> arenaAddRule(ctx.getSource(),
+                                                                        StringArgumentType.getString(ctx, "print"),
+                                                                        StringArgumentType.getString(ctx, "id"),
+                                                                        StringArgumentType.getString(ctx, "rule")))))))
+                                .then(Commands.literal("remove")
+                                        .then(Commands.argument("print", StringArgumentType.string())
+                                                .then(Commands.argument("id", StringArgumentType.word())
+                                                        .executes(ctx -> arenaRemoveRule(ctx.getSource(),
+                                                                StringArgumentType.getString(ctx, "print"),
+                                                                StringArgumentType.getString(ctx, "id")))))))
+                        .then(Commands.literal("rules")
+                                .then(Commands.argument("print", StringArgumentType.string())
+                                        .executes(ctx -> arenaListRules(ctx.getSource(), StringArgumentType.getString(ctx, "print")))))
+                        .then(Commands.literal("mob")
+                                .then(Commands.argument("print", StringArgumentType.string())
+                                        .then(Commands.argument("group", StringArgumentType.word())
+                                                .then(Commands.argument("entityType", StringArgumentType.string())
+                                                        .executes(ctx -> arenaSetMob(ctx.getSource(),
+                                                                StringArgumentType.getString(ctx, "print"),
+                                                                StringArgumentType.getString(ctx, "group"),
+                                                                StringArgumentType.getString(ctx, "entityType")))))))
+                        .then(Commands.literal("boss")
+                                .then(Commands.argument("print", StringArgumentType.string())
+                                        .then(Commands.argument("group", StringArgumentType.word())
+                                                .then(Commands.argument("entityType", StringArgumentType.string())
+                                                        .then(Commands.argument("health", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(1.0, 100000.0))
+                                                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                                                        .executes(ctx -> arenaSetBoss(ctx.getSource(),
+                                                                                StringArgumentType.getString(ctx, "print"),
+                                                                                StringArgumentType.getString(ctx, "group"),
+                                                                                StringArgumentType.getString(ctx, "entityType"),
+                                                                                com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "health"),
+                                                                                StringArgumentType.getString(ctx, "name")))))))))
+                        .then(Commands.literal("npc")
+                                .then(Commands.argument("print", StringArgumentType.string())
+                                        .then(Commands.argument("group", StringArgumentType.word())
+                                                .then(Commands.argument("name", StringArgumentType.string())
+                                                        .then(Commands.argument("personality", StringArgumentType.greedyString())
+                                                                .executes(ctx -> arenaSetNpc(ctx.getSource(),
+                                                                        StringArgumentType.getString(ctx, "print"),
+                                                                        StringArgumentType.getString(ctx, "group"),
+                                                                        StringArgumentType.getString(ctx, "name"),
+                                                                        StringArgumentType.getString(ctx, "personality"))))))))
+                        .then(Commands.literal("live")
+                                .executes(ctx -> arenaLive(ctx.getSource()))))
                 .then(Commands.literal("recipe")
                         .then(Commands.literal("create")
                                 .then(Commands.argument("name", StringArgumentType.word())
@@ -179,6 +232,17 @@ public final class DebugCommands {
                                                 .executes(ctx -> setRecipeDepthPercent(ctx.getSource(),
                                                         StringArgumentType.getString(ctx, "name"),
                                                         com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "percent"))))))
+                        .then(Commands.literal("setarena")
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .then(Commands.argument("chance", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0, 1.0))
+                                                .executes(ctx -> setRecipeArena(ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "name"),
+                                                        com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "chance"), ""))
+                                                .then(Commands.argument("tags", StringArgumentType.greedyString())
+                                                        .executes(ctx -> setRecipeArena(ctx.getSource(),
+                                                                StringArgumentType.getString(ctx, "name"),
+                                                                com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "chance"),
+                                                                StringArgumentType.getString(ctx, "tags")))))))
                         .then(Commands.literal("setsharedchance")
                                 .then(Commands.argument("name", StringArgumentType.word())
                                         .then(Commands.argument("chance", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0, 1.0))
@@ -240,7 +304,7 @@ public final class DebugCommands {
         try {
             type = WyrldPrintType.valueOf(typeArg.toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            source.sendFailure(Component.literal("Type must be 'room', 'connector', 'entrance', or 'tutorial'."));
+            source.sendFailure(Component.literal("Type must be 'room', 'connector', 'entrance', 'tutorial', or 'arena'."));
             return 0;
         }
         String author = source.getEntity() instanceof ServerPlayer player ? player.getName().getString() : "Generator";
@@ -515,6 +579,126 @@ public final class DebugCommands {
         return 1;
     }
 
+    // ---- Arenas (2026-11-30) ------------------------------------------------------------------------------
+
+    private static java.util.Optional<com.github.cerealklla.tinywyrlds.wyrldprint.WyrldPrintRecord> arenaPrint(CommandSourceStack source, String name) {
+        var record = com.github.cerealklla.tinywyrlds.wyrldprint.WyrldPrintStorage.get().load(name);
+        if (record.isEmpty()) {
+            source.sendFailure(Component.literal("No WyrldPrint named '" + name + "'."));
+            return java.util.Optional.empty();
+        }
+        if (record.get().type() != WyrldPrintType.ARENA) {
+            source.sendFailure(Component.literal("'" + name + "' is a " + record.get().type().name().toLowerCase(java.util.Locale.ROOT)
+                    + ", not an arena -- save it with type 'arena' first."));
+            return java.util.Optional.empty();
+        }
+        return record;
+    }
+
+    private static void saveArena(com.github.cerealklla.tinywyrlds.wyrldprint.WyrldPrintRecord record,
+                                  com.github.cerealklla.tinywyrlds.arena.ArenaSpec spec) {
+        com.github.cerealklla.tinywyrlds.wyrldprint.WyrldPrintStorage.get().save(record.withArena(spec));
+    }
+
+    private static int arenaAddRule(CommandSourceStack source, String print, String id, String text) {
+        var record = arenaPrint(source, print);
+        if (record.isEmpty()) {
+            return 0;
+        }
+        com.github.cerealklla.tinywyrlds.arena.ArenaRule rule;
+        try {
+            rule = com.github.cerealklla.tinywyrlds.arena.ArenaRule.parse(id, text);
+        } catch (com.github.cerealklla.tinywyrlds.arena.ArenaRule.ParseException e) {
+            source.sendFailure(Component.literal(e.getMessage()));
+            return 0;
+        }
+        saveArena(record.get(), record.get().arena().withRule(rule));
+        source.sendSuccess(() -> Component.literal("Arena " + print + " -- " + rule.describe()), false);
+        return 1;
+    }
+
+    private static int arenaRemoveRule(CommandSourceStack source, String print, String id) {
+        var record = arenaPrint(source, print);
+        if (record.isEmpty()) {
+            return 0;
+        }
+        if (record.get().arena().rule(id).isEmpty()) {
+            source.sendFailure(Component.literal("Arena " + print + " has no rule '" + id + "'."));
+            return 0;
+        }
+        saveArena(record.get(), record.get().arena().withoutRule(id));
+        source.sendSuccess(() -> Component.literal("Removed rule " + id + " from arena " + print + "."), false);
+        return 1;
+    }
+
+    private static int arenaListRules(CommandSourceStack source, String print) {
+        var record = arenaPrint(source, print);
+        if (record.isEmpty()) {
+            return 0;
+        }
+        var spec = record.get().arena();
+        source.sendSuccess(() -> Component.literal("Arena " + print + ": " + spec.rules().size() + " rule(s)"), false);
+        spec.rules().forEach(r -> source.sendSuccess(() -> Component.literal("  " + r.describe()), false));
+        spec.groupMobs().forEach((g, t) -> source.sendSuccess(() -> Component.literal("  group " + g + " spawns " + t), false));
+        spec.bosses().forEach((g, b) -> source.sendSuccess(() -> Component.literal("  group " + g + " boss: " + b.name() + " (" + b.entityType() + ", " + b.health() + " hp)"), false));
+        spec.npcs().forEach((g, n) -> source.sendSuccess(() -> Component.literal("  group " + g + " npc: " + n.name()), false));
+        return spec.rules().size();
+    }
+
+    private static java.util.Optional<net.minecraft.resources.Identifier> entityTypeId(CommandSourceStack source, String text) {
+        net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.tryParse(text.contains(":") ? text : "minecraft:" + text);
+        if (id == null || net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(id).isEmpty()) {
+            source.sendFailure(Component.literal("Unknown entity type '" + text + "'."));
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(id);
+    }
+
+    private static int arenaSetMob(CommandSourceStack source, String print, String group, String entityType) {
+        var record = arenaPrint(source, print);
+        var type = record.isPresent() ? entityTypeId(source, entityType) : java.util.Optional.<net.minecraft.resources.Identifier>empty();
+        if (record.isEmpty() || type.isEmpty()) {
+            return 0;
+        }
+        saveArena(record.get(), record.get().arena().withGroupMob(group, type.get()));
+        source.sendSuccess(() -> Component.literal("Arena " + print + ": group " + group + " spawns " + type.get() + "."), false);
+        return 1;
+    }
+
+    private static int arenaSetBoss(CommandSourceStack source, String print, String group, String entityType, double health, String name) {
+        var record = arenaPrint(source, print);
+        var type = record.isPresent() ? entityTypeId(source, entityType) : java.util.Optional.<net.minecraft.resources.Identifier>empty();
+        if (record.isEmpty() || type.isEmpty()) {
+            return 0;
+        }
+        saveArena(record.get(), record.get().arena().withBoss(group, new com.github.cerealklla.tinywyrlds.arena.ArenaSpec.BossSpec(type.get(), health, name)));
+        source.sendSuccess(() -> Component.literal("Arena " + print + ": group " + group + " is the boss " + name + " (" + type.get() + ", " + health + " hp)."), false);
+        return 1;
+    }
+
+    private static int arenaSetNpc(CommandSourceStack source, String print, String group, String name, String personality) {
+        var record = arenaPrint(source, print);
+        if (record.isEmpty()) {
+            return 0;
+        }
+        saveArena(record.get(), record.get().arena().withNpc(group, new com.github.cerealklla.tinywyrlds.arena.ArenaSpec.NpcSpec(name, personality)));
+        source.sendSuccess(() -> Component.literal("Arena " + print + ": group " + group + " NPC is " + name + "."), false);
+        return 1;
+    }
+
+    private static int arenaLive(CommandSourceStack source) {
+        var arenas = com.github.cerealklla.tinywyrlds.arena.ArenaData.get(source.getServer()).all();
+        if (arenas.isEmpty()) {
+            source.sendSuccess(() -> Component.literal("No generated arenas."), false);
+            return 0;
+        }
+        for (var arena : arenas) {
+            source.sendSuccess(() -> Component.literal(arena.printName + " in Wyrld " + arena.wyrldId + " at " + arena.min.toShortString()
+                    + ": fired " + arena.firedAt.keySet() + ", spawned " + arena.spawned.keySet()), false);
+        }
+        return arenas.size();
+    }
+
     /** MaxDungeonDepth (2026-11-30) -- how many levels of Dungeon Entrance may lead deeper from a
      *  dungeon generated by this recipe; 0 turns the Dungeon Entrance roll off. See {@code
      *  WyrldRecipe#forDungeonBelow} for what each lower level inherits. */
@@ -594,6 +778,21 @@ public final class DebugCommands {
         WyrldRecipeStorage.get().save(recipe.withLowerFloors(recipe.lowerFloors().withDepthPerBlock(percent / 100.0)));
         source.sendSuccess(() -> Component.literal("Set " + name + "'s floor depth to " + percent + "% of its longest dimension"
                 + (recipe.tunnel() ? "." : " -- note this only applies to Tunnel recipes; ordinary dungeons use setmaxdepth.")), false);
+        return 1;
+    }
+
+    /** Arena placement (2026-11-30, design-document.md "Arenas"): chance (0-1) that a dungeon from this recipe
+     *  includes an arena; optional tags an arena must carry. Lower floors inherit it. */
+    private static int setRecipeArena(CommandSourceStack source, String name, double chance, String tagsText) {
+        WyrldRecipe recipe = WyrldRecipeStorage.get().load(name).orElse(null);
+        if (recipe == null) {
+            source.sendFailure(Component.literal("No WyrldRecipe named '" + name + "'."));
+            return 0;
+        }
+        java.util.List<String> tags = java.util.Arrays.stream(tagsText.split("[\s,]+")).filter(s -> !s.isBlank()).toList();
+        WyrldRecipeStorage.get().save(recipe.withArena(new com.github.cerealklla.tinywyrlds.wyrldprint.recipe.ArenaSettings(chance, tags)));
+        source.sendSuccess(() -> Component.literal("Set " + name + "'s arena chance to " + chance
+                + (tags.isEmpty() ? " (any arena)." : " (arenas tagged " + String.join(", ", tags) + ").")), false);
         return 1;
     }
 

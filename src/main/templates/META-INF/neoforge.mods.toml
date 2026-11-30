@@ -75,3 +75,11 @@ creation or destruction is permitted inside a Wyrld except non-solid blocks (pla
     reason="Foundation mod for shared base classes/contracts across the suite."
     ordering="AFTER"
     side="BOTH"
+
+# Optional (2026-11-30): arena NPCs answer local chat/voice through Audyble when it's present.
+[[dependencies.${mod_id}]]
+    modId="audyble"
+    type="optional"
+    reason="Arena NPCs talk through Audyble's conversation system when it's installed."
+    ordering="NONE"
+    side="BOTH"

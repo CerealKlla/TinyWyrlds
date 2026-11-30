@@ -38,7 +38,11 @@ public enum WyrldPrintType {
     ROOM,
     CONNECTOR,
     ENTRANCE,
-    TUTORIAL;
+    TUTORIAL,
+    /** A boss-fight/encounter room (2026-11-30, see design-document.md "Arenas"): captured like a ROOM, but never
+     *  drawn into ordinary generation -- placed only when a recipe asks for one, and its markers spawn only via its
+     *  own rule list, never on generation. */
+    ARENA;
 
     public static final Codec<WyrldPrintType> CODEC = Codec.STRING.xmap(
             s -> WyrldPrintType.valueOf(s.toUpperCase(Locale.ROOT)),

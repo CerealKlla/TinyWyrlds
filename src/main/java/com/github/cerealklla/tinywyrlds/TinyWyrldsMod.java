@@ -77,10 +77,16 @@ public class TinyWyrldsMod {
         ModEntities.ENTITY_TYPES.register(modEventBus);
 
         modEventBus.addListener(this::commonSetup);
+        modEventBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) ->
+                event.put(com.github.cerealklla.tinywyrlds.registration.ModEntities.ARENA_NPC.get(),
+                        com.github.cerealklla.tinywyrlds.arena.ArenaNpcEntity.createAttributes().build()));
         modEventBus.addListener(this::addCreativeTabItems);
         modEventBus.addListener(TinyWyrldsMod::registerPayloads);
 
         NeoForge.EVENT_BUS.register(new VoxelLockListener());
+        NeoForge.EVENT_BUS.register(new com.github.cerealklla.tinywyrlds.voxel.WyrldExplosionListener());
+        NeoForge.EVENT_BUS.register(new com.github.cerealklla.tinywyrlds.arena.ArenaManager());
+        NeoForge.EVENT_BUS.register(new com.github.cerealklla.tinywyrlds.instance.WyrldLoginSafetyListener());
         NeoForge.EVENT_BUS.register(new WyrldLifecycleTicker());
         NeoForge.EVENT_BUS.register(new WyrldPrintAreaSetupListener());
         NeoForge.EVENT_BUS.register(new CreativeZoneTicker());
@@ -272,6 +278,8 @@ public class TinyWyrldsMod {
                 (payload, context) -> withWyrldSpace(context, level -> {
                     if (level.getBlockEntity(payload.pos()) instanceof TaggedInteractiveBlockEntity tagged) {
                         tagged.setTag(payload.tag());
+                    } else if (level.getBlockEntity(payload.pos()) instanceof com.github.cerealklla.tinywyrlds.wyrldprint.marker.MarkerBlockEntity marker) {
+                        marker.setGroup(payload.tag());
                     }
                 }));
 

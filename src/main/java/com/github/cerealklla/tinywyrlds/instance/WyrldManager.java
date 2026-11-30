@@ -66,7 +66,7 @@ public final class WyrldManager {
 
         long gameTime = server.overworld().getGameTime();
         WyrldInstanceRecord instance = new WyrldInstanceRecord(UUID.randomUUID(), reservation.full(), reservation.inner(),
-                BASELINE_Y, WyrldState.ACTIVE, gameTime, lifecycle, java.util.List.of(), java.util.List.of(), java.util.List.of(), SewerLink.NONE);
+                BASELINE_Y, WyrldState.ACTIVE, gameTime, lifecycle, java.util.List.of(), java.util.List.of(), java.util.List.of(), SewerLink.NONE, false);
         data.putInstance(instance);
         TinyWyrldsMod.LOGGER.info("Created Wyrld {} ({}x{} inner, {}x{} padded, {})", instance.id(),
                 innerWidth, innerLength, reservation.full().width(), reservation.full().length(), lifecycle);
@@ -229,6 +229,12 @@ public final class WyrldManager {
         long now = server.overworld().getGameTime();
 
         for (WyrldInstanceRecord instance : data.allInstances().values()) {
+            // Arenas' `resetonleave` (2026-11-30): gone the moment nobody is in it (or deeper), so the next
+            // entrant gets a fresh floor -- ahead of every exemption below, PUBLIC included.
+            if (instance.resetOnLeave() && !occupiedWyrlds.contains(instance.id())) {
+                deleteWyrld(server, instance.id());
+                continue;
+            }
             // PUBLIC instances (Tunnels -- see WyrldLifecycle's own doc) are meant to just always
             // exist, the same way a real-world passage doesn't disappear when nobody's using it --
             // explicit user spec ("permanent"). Exempt from the whole idle sweep, not just given a
@@ -294,6 +300,7 @@ public final class WyrldManager {
             return;
         }
         WyrldInstanceRecord instance = maybeInstance.get();
+        com.github.cerealklla.tinywyrlds.arena.ArenaData.get(server).removeForWyrld(wyrldId);
         // Drop any shared lower dungeon floor pointer ("floor:<group>", 2026-11-30) aimed here, so
         // swept floors don't leave stale entries piling up in the save.
         data.allTunnelAssignments().entrySet().stream()

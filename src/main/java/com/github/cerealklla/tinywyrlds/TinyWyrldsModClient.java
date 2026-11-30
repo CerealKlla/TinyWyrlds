@@ -41,6 +41,8 @@ public class TinyWyrldsModClient {
     static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.WYRLD_ENTRANCE.get(), WyrldEntranceRenderer::new);
         event.registerEntityRenderer(ModEntities.EXIT_PORTAL_PING_MARKER.get(), ExitPortalPingMarkerRenderer::new);
+        // Arena NPCs (2026-11-30) are real Villager subclasses -- vanilla's own villager renderer, no bespoke model.
+        event.registerEntityRenderer(ModEntities.ARENA_NPC.get(), net.minecraft.client.renderer.entity.VillagerRenderer::new);
     }
 
     @SubscribeEvent

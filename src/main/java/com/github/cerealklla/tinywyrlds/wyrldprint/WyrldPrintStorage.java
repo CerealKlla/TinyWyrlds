@@ -41,6 +41,14 @@ public final class WyrldPrintStorage {
     }
 
     public void save(WyrldPrintRecord record) {
+        // A fresh capture (re-saving a print from the crafting zone) carries no arena rules -- keep the existing
+        // print's, so re-saving an Arena after moving a block never wipes its rule list (2026-11-30).
+        if (record.arena().equals(com.github.cerealklla.tinywyrlds.arena.ArenaSpec.EMPTY)) {
+            WyrldPrintRecord incoming = record;
+            record = load(record.name()).map(com.github.cerealklla.tinywyrlds.wyrldprint.WyrldPrintRecord::arena)
+                    .filter(a -> !a.equals(com.github.cerealklla.tinywyrlds.arena.ArenaSpec.EMPTY))
+                    .map(incoming::withArena).orElse(incoming);
+        }
         // Always stamped here, regardless of what the caller passed in -- the one guarantee
         // "latest TUTORIAL print" generation (see WyrldPrintType's own TUTORIAL doc) needs is that
         // savedAt reflects real save order, which only holds if no caller can accidentally skip or

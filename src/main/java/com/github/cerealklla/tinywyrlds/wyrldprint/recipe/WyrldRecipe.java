@@ -25,7 +25,7 @@ public record WyrldRecipe(String name, int minRooms, int maxRooms,
                            List<WyrldEntityEntry> enemyPool, List<WyrldEntityEntry> friendlyPool,
                            Optional<String> questId, Optional<String> entranceName, boolean useLatestTutorialPrint,
                            boolean tunnel, List<String> tags, int maxDungeonDepth, boolean hasMobs,
-                           LowerFloorSettings lowerFloors) {
+                           RecipeExtras extras) {
 
     public static final Codec<WyrldRecipe> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("name").forGetter(WyrldRecipe::name),
@@ -73,7 +73,7 @@ public record WyrldRecipe(String name, int minRooms, int maxRooms,
             Codec.BOOL.optionalFieldOf("has_mobs").forGetter(r -> Optional.of(r.hasMobs())),
             // Added 2026-11-30 -- tag progression + shared-floor chance, see LowerFloorSettings.
             // Flat fields (tag_progressions, shared_floor_chance) on this same JSON object.
-            LowerFloorSettings.MAP_CODEC.forGetter(WyrldRecipe::lowerFloors)
+            RecipeExtras.MAP_CODEC.forGetter(WyrldRecipe::extras)
     ).apply(i, WyrldRecipe::decoded));
 
     /** The two retired mob Tags (see {@code has_mobs} above) -- stripped from every saved recipe and
@@ -88,20 +88,34 @@ public record WyrldRecipe(String name, int minRooms, int maxRooms,
                                        List<WyrldEntityEntry> enemyPool, List<WyrldEntityEntry> friendlyPool,
                                        Optional<String> questId, Optional<String> entranceName, boolean useLatestTutorialPrint,
                                        boolean tunnel, List<String> tags, int maxDungeonDepth, Optional<Boolean> hasMobs,
-                                       LowerFloorSettings lowerFloors) {
+                                       RecipeExtras extras) {
         boolean resolvedHasMobs = hasMobs.orElseGet(() -> tags.contains(LEGACY_HAS_MOBS_TAG) || !enemyPool.isEmpty());
         return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool,
-                questId, entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, resolvedHasMobs, lowerFloors);
+                questId, entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, resolvedHasMobs, extras);
+    }
+
+    /** The lower-floor settings (part of {@link #extras}). */
+    public LowerFloorSettings lowerFloors() {
+        return extras.lowerFloors();
+    }
+
+    /** The arena settings (part of {@link #extras}). */
+    public ArenaSettings arena() {
+        return extras.arena();
     }
 
     public WyrldRecipe withLowerFloors(LowerFloorSettings newLowerFloors) {
-        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, hasMobs, newLowerFloors);
+        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, hasMobs, extras.withLowerFloors(newLowerFloors));
+    }
+
+    public WyrldRecipe withArena(ArenaSettings newArena) {
+        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, hasMobs, extras.withArena(newArena));
     }
 
     /** The step-back fallback for a lower floor whose (progressed) tags have no matching pieces --
      *  see {@link LowerFloorSettings#stepBack}. @return empty once nothing can step back further. */
     public Optional<WyrldRecipe> steppedBack() {
-        return lowerFloors.stepBack(tags).map(this::withTags);
+        return lowerFloors().stepBack(tags).map(this::withTags);
     }
 
     /** {@link #tags} with the retired mob Tags removed -- @return {@code this} if there were none. */
@@ -118,7 +132,7 @@ public record WyrldRecipe(String name, int minRooms, int maxRooms,
     public static final int LOWER_LEVEL_ROOM_GROWTH = 2;
 
     public WyrldRecipe withHasMobs(boolean newHasMobs) {
-        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, newHasMobs, lowerFloors);
+        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, newHasMobs, extras);
     }
 
     /** The recipe a Dungeon Entrance placed by this recipe's generation bakes into its door --
@@ -144,15 +158,15 @@ public record WyrldRecipe(String name, int minRooms, int maxRooms,
         int childMax = tunnel ? FIRST_LOWER_LEVEL_MAX_ROOMS : Math.max(minRooms, maxRooms) + LOWER_LEVEL_ROOM_GROWTH;
         return new WyrldRecipe(baseName + " (lower level, depth left " + childDepth + ")", childMin, childMax,
                 commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint,
-                false, lowerFloors.progress(tags, random), childDepth, true, lowerFloors);
+                false, lowerFloors().progress(tags, random), childDepth, true, extras);
     }
 
     public WyrldRecipe withMaxDungeonDepth(int newMaxDungeonDepth) {
-        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, tags, Math.max(0, newMaxDungeonDepth), hasMobs, lowerFloors);
+        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, tags, Math.max(0, newMaxDungeonDepth), hasMobs, extras);
     }
 
     public static WyrldRecipe empty(String name, int minRooms, int maxRooms) {
-        return new WyrldRecipe(name, minRooms, maxRooms, List.of(), List.of(), List.of(), List.of(), List.of(), Optional.empty(), Optional.empty(), false, false, List.of(), 0, false, LowerFloorSettings.DEFAULT);
+        return new WyrldRecipe(name, minRooms, maxRooms, List.of(), List.of(), List.of(), List.of(), List.of(), Optional.empty(), Optional.empty(), false, false, List.of(), 0, false, RecipeExtras.DEFAULT);
     }
 
     public List<WyrldLootEntry> lootPool(LootTier tier) {
@@ -165,53 +179,53 @@ public record WyrldRecipe(String name, int minRooms, int maxRooms,
 
     public WyrldRecipe withLootAdded(LootTier tier, WyrldLootEntry entry) {
         return switch (tier) {
-            case COMMON -> new WyrldRecipe(name, minRooms, maxRooms, appended(commonLoot, entry), rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, hasMobs, lowerFloors);
-            case RARE -> new WyrldRecipe(name, minRooms, maxRooms, commonLoot, appended(rareLoot, entry), epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, hasMobs, lowerFloors);
-            case EPIC -> new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, appended(epicLoot, entry), enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, hasMobs, lowerFloors);
+            case COMMON -> new WyrldRecipe(name, minRooms, maxRooms, appended(commonLoot, entry), rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, hasMobs, extras);
+            case RARE -> new WyrldRecipe(name, minRooms, maxRooms, commonLoot, appended(rareLoot, entry), epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, hasMobs, extras);
+            case EPIC -> new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, appended(epicLoot, entry), enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, hasMobs, extras);
         };
     }
 
     /** Also switches {@link #hasMobs} on -- adding an enemy is a request for mobs (keeps the tutorial's
      *  own self-healing enemy top-up in api.TinyWyrlds#ensureRecipeExists spawning them). */
     public WyrldRecipe withEnemyAdded(WyrldEntityEntry entry) {
-        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, appended(enemyPool, entry), friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, true, lowerFloors);
+        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, appended(enemyPool, entry), friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, true, extras);
     }
 
     public WyrldRecipe withFriendlyAdded(WyrldEntityEntry entry) {
-        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, appended(friendlyPool, entry), questId, entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, hasMobs, lowerFloors);
+        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, appended(friendlyPool, entry), questId, entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, hasMobs, extras);
     }
 
     public WyrldRecipe withQuestId(String newQuestId) {
-        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, Optional.of(newQuestId), entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, hasMobs, lowerFloors);
+        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, Optional.of(newQuestId), entranceName, useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, hasMobs, extras);
     }
 
     public WyrldRecipe withEntranceName(String newEntranceName) {
-        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, Optional.of(newEntranceName), useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, hasMobs, lowerFloors);
+        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, Optional.of(newEntranceName), useLatestTutorialPrint, tunnel, tags, maxDungeonDepth, hasMobs, extras);
     }
 
     public WyrldRecipe withUseLatestTutorialPrint(boolean newUseLatestTutorialPrint) {
-        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, newUseLatestTutorialPrint, tunnel, tags, maxDungeonDepth, hasMobs, lowerFloors);
+        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, newUseLatestTutorialPrint, tunnel, tags, maxDungeonDepth, hasMobs, extras);
     }
 
     public WyrldRecipe withTunnel(boolean newTunnel) {
-        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, newTunnel, tags, maxDungeonDepth, hasMobs, lowerFloors);
+        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, newTunnel, tags, maxDungeonDepth, hasMobs, extras);
     }
 
     public WyrldRecipe withTagsAdded(String tag) {
-        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, appended(tags, tag), maxDungeonDepth, hasMobs, lowerFloors);
+        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, appended(tags, tag), maxDungeonDepth, hasMobs, extras);
     }
 
     public WyrldRecipe withTagRemoved(String tag) {
         List<String> without = new java.util.ArrayList<>(tags);
         without.remove(tag);
-        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, List.copyOf(without), maxDungeonDepth, hasMobs, lowerFloors);
+        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, List.copyOf(without), maxDungeonDepth, hasMobs, extras);
     }
 
     /** Bulk-replaces the whole tag list in one shot -- unlike {@link #withTagsAdded}/{@link
      *  #withTagRemoved}'s single-tag shape, for a caller (e.g. {@code api.TinyWyrlds
      *  #ensureTunnelRecipeExists}) that wants to set a recipe's required tags all at once. */
     public WyrldRecipe withTags(List<String> newTags) {
-        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, newTags, maxDungeonDepth, hasMobs, lowerFloors);
+        return new WyrldRecipe(name, minRooms, maxRooms, commonLoot, rareLoot, epicLoot, enemyPool, friendlyPool, questId, entranceName, useLatestTutorialPrint, tunnel, newTags, maxDungeonDepth, hasMobs, extras);
     }
 
     private static <T> List<T> appended(List<T> list, T entry) {
