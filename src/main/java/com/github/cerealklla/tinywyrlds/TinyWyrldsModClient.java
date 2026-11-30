@@ -29,6 +29,14 @@ public class TinyWyrldsModClient {
      *  real nether_portal texture is the real color-math here, not a true clean gold). */
     private static final int GOLD_TINT = 0xFFD700;
 
+    /** Same look-at hint an exit portal shows ("Right Click to use Portal"), for the Dungeon Entrance
+     *  door -- explicit user request, 2026-11-30. Registered with Nuclyus' shared prompt overlay. */
+    public TinyWyrldsModClient() {
+        com.github.cerealklla.nuclyus.portal.client.BlockPromptRegistry.register(
+                state -> state.getBlock() instanceof com.github.cerealklla.tinywyrlds.wyrldprint.entrance.DungeonEntranceBlock,
+                net.minecraft.network.chat.Component.translatable("hud.tinywyrlds.dungeon_entrance"));
+    }
+
     @SubscribeEvent
     static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.WYRLD_ENTRANCE.get(), WyrldEntranceRenderer::new);

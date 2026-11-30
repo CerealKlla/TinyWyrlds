@@ -22,5 +22,6 @@
   "item.tinywyrlds.exit_portal_large": "Exit Portal (5x5)",
   "block.tinywyrlds.tagged_lever": "Lever",
   "block.tinywyrlds.tagged_button": "Stone Button",
-  "block.tinywyrlds.dungeon_entrance": "Dungeon Entrance"
+  "block.tinywyrlds.dungeon_entrance": "Dungeon Entrance",
+  "hud.tinywyrlds.dungeon_entrance": "Right Click to go deeper into the Dungeon"
 }
