@@ -1,0 +1,2421 @@
+{
+  "name": "Basement Interior 1",
+  "author": "Dev",
+  "type": "room",
+  "forward_size": 7,
+  "lateral_size": 7,
+  "min_y": -1,
+  "max_y": 4,
+  "cells": [
+    {
+      "forward": 0,
+      "lateral": -3,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -3,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -3,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -3,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -3,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -3,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -1,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Properties": {
+          "powered": "false",
+          "open": "false",
+          "hinge": "left",
+          "half": "lower",
+          "facing": "west"
+        },
+        "Name": "tinywyrlds:connector_point_wall_small"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Properties": {
+          "powered": "false",
+          "open": "false",
+          "hinge": "left",
+          "half": "upper",
+          "facing": "west"
+        },
+        "Name": "tinywyrlds:connector_point_wall_small"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 1,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 3,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 3,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 3,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 3,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 3,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 3,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -3,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -3,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -3,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -3,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -3,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -3,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -2,
+      "y": 1,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "facing": "south"
+        },
+        "Name": "minecraft:ladder"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cobweb"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cobweb"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -1,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 0,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 0,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 1,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 3,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 3,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 3,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 3,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 3,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 3,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -3,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -3,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -3,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -3,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -3,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -3,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Properties": {
+          "open": "false",
+          "facing": "up"
+        },
+        "Name": "minecraft:barrel"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -1,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 0,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 0,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Properties": {
+          "lit": "false",
+          "facing": "south"
+        },
+        "Name": "minecraft:furnace"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 1,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 3,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 3,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 3,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 3,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 3,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 3,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -3,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -3,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -3,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -3,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -3,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -3,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -1,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 0,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 0,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 1,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 3,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 3,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 3,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 3,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 3,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 3,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -3,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -3,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -3,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -3,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -3,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -3,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -1,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 0,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 0,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 1,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 3,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 3,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 3,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 3,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 3,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 3,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -3,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -3,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -3,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -3,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -3,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -3,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cobweb"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -1,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 0,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 0,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 1,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:coal_block"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cobweb"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 3,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 3,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 3,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 3,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 3,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 3,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -3,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -3,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -3,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -3,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -3,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -3,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -1,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Properties": {
+          "powered": "false",
+          "open": "true",
+          "hinge": "left",
+          "half": "lower",
+          "facing": "east"
+        },
+        "Name": "tinywyrlds:connector_point_wall_small"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Properties": {
+          "powered": "false",
+          "open": "true",
+          "hinge": "left",
+          "half": "upper",
+          "facing": "east"
+        },
+        "Name": "tinywyrlds:connector_point_wall_small"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 0,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 0,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 1,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 3,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:oak_planks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 3,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 3,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 3,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 3,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:cracked_stone_bricks"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 3,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone_bricks"
+      }
+    }
+  ],
+  "points": [
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": 0,
+      "wall": true,
+      "size": "small",
+      "facing": "west"
+    },
+    {
+      "forward": 6,
+      "lateral": 0,
+      "y": 0,
+      "wall": true,
+      "size": "small",
+      "facing": "east"
+    }
+  ]
+}

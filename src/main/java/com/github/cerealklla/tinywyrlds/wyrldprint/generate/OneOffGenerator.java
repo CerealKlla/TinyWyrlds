@@ -100,37 +100,6 @@ public final class OneOffGenerator {
     private static final double PREFER_CONNECTOR_CHANCE = 0.65;
     private static final Rotation[] ALL_ROTATIONS = {Rotation.NONE, Rotation.CLOCKWISE_90, Rotation.CLOCKWISE_180, Rotation.COUNTERCLOCKWISE_90};
 
-    /** How many independent random attempts {@link #planTunnelPlacements} makes at a shape-aware
-     *  Tunnel layout before giving up and falling back to the shape-blind algorithm. */
-    private static final int SHAPE_ATTEMPTS = 8;
-    /** The farthest entrance's own real-world distance from its door group's centroid is scaled
-     *  down to at most this many local grid cells -- never stretched past 1:1. The exact number is
-     *  deliberately arbitrary: explicit user spec, 2026-11-12, after the previous (real-world-
-     *  proportional) scheme was confirmed broken: "the scale is irrelevant... I just want the exit
-     *  locations to make sense" -- rooms underground may end up considerably larger than their
-     *  above-ground footprint, and that's fine. */
-    static final double TARGET_SPREAD_CELLS = 24.0;
-    /** A branch's growth toward its own target coordinate (see {@link #tryShapedTunnelPlan}'s own
-     *  doc) stops once within this many cells of it -- pieces are themselves several cells wide, so
-     *  exact coordinate equality is never a realistic goal ("try to place an exit on that door
-     *  proportionally to reality but it can slide as needed to fit the rooms selected" -- explicit
-     *  user spec). */
-    private static final int TARGET_STOP_THRESHOLD = 2;
-    /** Per-edge growth attempt budget before giving up on getting any closer and placing the
-     *  leaf/fork at whatever frontier growth has reached so far -- a soft best-effort stop, not a
-     *  hard failure (only a step that can place no piece at all, at any point, is a hard failure).
-     *  Deliberately modest, not generous -- see {@link #growTowardTarget}'s own doc for why a large
-     *  budget here caused a real, confirmed-live regression (a 611-piece Tunnel): every ordinary
-     *  connector/2-door-room in this catalog is a straight pass-through, so mid-chain growth can
-     *  never actually turn toward a target that's off in the wrong direction -- it can only ever
-     *  correct course at a FORK (see {@link #bestDirectionAssignment}), so there's no reason for
-     *  this budget to be large. */
-    private static final int MAX_STEER_ATTEMPTS = 20;
-    /** How much worse (in local cells) a candidate placement's resulting distance-to-target may be
-     *  than the single best one and still be eligible for random selection -- keeps growth from
-     *  reading as a perfectly robotic beeline while still generally advancing toward the target. */
-    private static final double STEER_TOLERANCE = 1.5;
-
     /** @return the created Wyrld instance (plus its real spawn position, if an ENTRANCE was
      *  placed), or {@code null} if no ROOM/ENTRANCE WyrldPrints are saved at all. The real layout
      *  (which pieces, at what rotation/position, plus the door-sealing result) is also saved to
@@ -612,29 +581,28 @@ public final class OneOffGenerator {
         List<WyrldPrintRecord> endcapRooms = rooms.stream().filter(r -> r.points().size() == 1).toList();
         List<WyrldPrintRecord> multiDoorRooms = rooms.stream().filter(r -> r.points().size() > 1).toList();
 
-        // Explicit user spec, 2026-11-12, after a live-tested 3-entrance Tunnel's underground layout
-        // bore no resemblance to its doors' real-world arrangement ("if I make a big L for the
-        // entrances, the tunnel exits within the tunnel should more or less be similar, not totally
-        // random"): for 3+ real-world doors with known positions, try a shape-aware plan first (see
-        // tryShapedTunnelPlan's own doc) -- several attempts, since a deliberately tree-shaped layout
-        // is more collision-prone than the fully-opportunistic algorithm below. Falls through to the
-        // original, already-proven algorithm if every attempt fails, or if there's no real-world
-        // position data to shape from (e.g. a future non-door-based caller) -- shape is a cosmetic
-        // improvement, never allowed to make a Tunnel that would otherwise succeed instead fail.
-        if (entranceCount >= 3 && dests != null && dests.size() == entranceCount && !multiDoorRooms.isEmpty()) {
-            List<WyrldPrintRecord> passThroughRooms = rooms.stream().filter(r -> r.points().size() == 2).toList();
-            List<WyrldPrintRecord> forkRooms = rooms.stream().filter(r -> r.points().size() > 2).toList();
-            if (!forkRooms.isEmpty()) {
-                MergeNode tree = buildMergeTree(dests);
-                for (int attempt = 0; attempt < SHAPE_ATTEMPTS; attempt++) {
-                    TunnelPlanResult shaped = tryShapedTunnelPlan(tree, entranceCount,
-                            connectors, passThroughRooms, forkRooms, endcapRooms, entrances, RandomSource.create());
-                    if (shaped != null) {
-                        return shaped;
-                    }
-                }
-                com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info("OneOffGenerator: every shape-aware Tunnel attempt failed after {} tries -- falling back to the shape-blind algorithm.", SHAPE_ATTEMPTS);
+        // Shape-preserving layout for every Tunnel whose real-world door positions are known
+        // (rewritten 2026-11-30, see ShapedTunnelPlanner's own doc for the full history and the
+        // explicit acceptance target). Falls through to the original shape-blind algorithm below
+        // only if the planner can't produce anything at all (e.g. a tag set with no junction
+        // pieces for a 3+ door group) -- a Tunnel failing to generate is never an acceptable price
+        // for shape.
+        if (dests != null && dests.size() == entranceCount && entranceCount >= 2) {
+            List<WyrldPrintRecord> pieces = new ArrayList<>();
+            pieces.addAll(rooms);
+            pieces.addAll(connectors);
+            pieces.addAll(entrances);
+            List<double[]> doorsXZ = dests.stream().map(d -> new double[]{d.pos().getX(), d.pos().getZ()}).toList();
+            long started = System.nanoTime();
+            ShapedTunnelPlanner.Result shaped = ShapedTunnelPlanner.plan(pieces, doorsXZ, new java.util.Random());
+            if (shaped != null) {
+                com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info(
+                        "OneOffGenerator: shape-preserving Tunnel plan -- {} piece(s), {} open stub(s), {} door(s), worst door offset {} cell(s) over a {}-cell span, {} ms",
+                        shaped.placed().size(), shaped.leftovers().size(), entranceCount,
+                        String.format("%.1f", shaped.maxError()), String.format("%.0f", shaped.span()), (System.nanoTime() - started) / 1_000_000);
+                return fromShapedPlan(shaped, endcapRooms);
             }
+            com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info("OneOffGenerator: shape-preserving Tunnel plan failed -- falling back to the shape-blind algorithm.");
         }
 
         RandomSource random = RandomSource.create();
@@ -769,421 +737,32 @@ public final class OneOffGenerator {
         return new TunnelPlanResult(placements, entranceAnchors, doorSeals);
     }
 
-    /** A node in the nearest-neighbor merge tree built from a Tunnel group's real-world door
-     *  positions (horizontal X/Z only -- real-world Y differences between settlement doors aren't
-     *  meaningful to the underground layout's shape, same reasoning {@code TunnelFinalizer}'s own
-     *  centroid-facing math already uses). A leaf is a single real-world door, identified by its
-     *  own index into the {@code dests} list {@code stampTunnel} will later zip against -- see
-     *  {@link #tryShapedTunnelPlan}'s own doc for why that index has to survive all the way through.
-     *  An internal node is the merge of its two children at {@code mergeDistance} (the real-world
-     *  distance between them at the moment they were merged) -- the tree's own root is simply
-     *  whichever merge happened last (always the largest {@code mergeDistance} in the tree, since
-     *  nearest-neighbor clustering merges in non-decreasing distance order). */
-    record MergeNode(Integer leafEntranceIndex, MergeNode left, MergeNode right, double mergeDistance,
-                              double centroidX, double centroidZ) {
-        boolean isLeaf() {
-            return leafEntranceIndex != null;
-        }
-
-        static MergeNode leaf(int entranceIndex, double x, double z) {
-            return new MergeNode(entranceIndex, null, null, 0, x, z);
-        }
-
-        static MergeNode fork(MergeNode left, MergeNode right, double mergeDistance) {
-            return new MergeNode(null, left, right, mergeDistance,
-                    (left.centroidX() + right.centroidX()) / 2.0, (left.centroidZ() + right.centroidZ()) / 2.0);
-        }
-    }
-
-    /** Plain nearest-neighbor (single-linkage-by-centroid) agglomerative clustering: repeatedly
-     *  merges whichever two clusters are currently closest, until one tree remains. {@code O(n^2)}
-     *  per merge is more than fine at Tunnel-door counts (a handful, not hundreds). */
-    static MergeNode buildMergeTree(List<GlobalPos> dests) {
-        List<MergeNode> clusters = new ArrayList<>();
-        for (int i = 0; i < dests.size(); i++) {
-            BlockPos pos = dests.get(i).pos();
-            clusters.add(MergeNode.leaf(i, pos.getX(), pos.getZ()));
-        }
-        while (clusters.size() > 1) {
-            int bestI = 0;
-            int bestJ = 1;
-            double bestDist = Double.MAX_VALUE;
-            for (int i = 0; i < clusters.size(); i++) {
-                for (int j = i + 1; j < clusters.size(); j++) {
-                    double dx = clusters.get(i).centroidX() - clusters.get(j).centroidX();
-                    double dz = clusters.get(i).centroidZ() - clusters.get(j).centroidZ();
-                    double dist = Math.sqrt(dx * dx + dz * dz);
-                    if (dist < bestDist) {
-                        bestDist = dist;
-                        bestI = i;
-                        bestJ = j;
-                    }
-                }
-            }
-            MergeNode merged = MergeNode.fork(clusters.get(bestI), clusters.get(bestJ), bestDist);
-            clusters.remove(bestJ); // remove the higher index first so the lower one stays valid
-            clusters.remove(bestI);
-            clusters.add(merged);
-        }
-        return clusters.get(0);
-    }
-
-    /** Every leaf's own distance from {@code (centroidX, centroidZ)} -- the farthest one sets the
-     *  scale in {@link #tryShapedTunnelPlan} ({@link #TARGET_SPREAD_CELLS} divided by this). */
-    static double maxLeafRadius(MergeNode node, double centroidX, double centroidZ) {
-        if (node.isLeaf()) {
-            double dx = node.centroidX() - centroidX;
-            double dz = node.centroidZ() - centroidZ;
-            return Math.sqrt(dx * dx + dz * dz);
-        }
-        return Math.max(maxLeafRadius(node.left(), centroidX, centroidZ), maxLeafRadius(node.right(), centroidX, centroidZ));
-    }
-
-    /** {@code node}'s own target local (forward, lateral) -- its real-world centroid's offset from
-     *  the whole group's centroid, scaled down by {@code scale} (see {@link #tryShapedTunnelPlan}'s
-     *  own doc). Works identically for a leaf (a single real door) or an internal node (its own
-     *  subtree's centroid, courtesy of {@link MergeNode#fork}'s own centroid averaging) -- in both
-     *  cases this is simply "where should this node's content sit, relative to local origin, to
-     *  echo where its real-world content sits relative to the door group's own center." Local
-     *  forward/lateral map directly onto real-world +X/+Z with no rotation at all (confirmed against
-     *  {@code tryPlace}'s own doc: "worldForward is real-world +X/EAST, worldLateral is real-world
-     *  +Z/SOUTH") -- a uniform scale on both axes, never a rotation or mirror, so every pairwise
-     *  real-world direction between two doors is preserved exactly (just compressed), matching the
-     *  explicit user spec word for word: "Door A having Door B to the north east of it... rotation
-     *  can change in the tunnel as compass doesn't matter, but they should be related to each other
-     *  correctly." */
-    static int[] targetLocalCoord(MergeNode node, double groupCentroidX, double groupCentroidZ, double scale) {
-        int f = (int) Math.round((node.centroidX() - groupCentroidX) * scale);
-        int l = (int) Math.round((node.centroidZ() - groupCentroidZ) * scale);
-        return new int[]{f, l};
-    }
-
-    private static double distanceToTarget(Frontier frontier, int targetForward, int targetLateral) {
-        double df = frontier.worldForward() - targetForward;
-        double dl = frontier.worldLateral() - targetLateral;
-        return Math.sqrt(df * df + dl * dl);
-    }
-
-    /** @param leftIndex index into the candidate's own direction list the left child should use.
-     *  @param rightIndex same, for the right child. @param score the total alignment achieved --
-     *  what {@link #bestForkPlacement}/{@link #bestFreeForkPlacement} compare ACROSS different fork
-     *  candidates with, not just within one fork's own already-fixed exits (real follow-up fix,
-     *  2026-11-12 -- see those methods' own doc for why {@link #bestDirectionAssignment} choosing
-     *  well among one fork's exits was never enough on its own). */
-    record DirectionAssignment(int leftIndex, int rightIndex, double score) {
-    }
-
-    /** Picks which 2 of {@code availableDirections} (each a {@code (dx, dz)} vector -- a wall
-     *  point's own real facing, or {@code {0, 0}} for a floor point with no facing to match) to
-     *  send {@code leftDirection}/{@code rightDirection} through, by maximizing total alignment
-     *  (dot product) between each chosen pair -- so each child heads out through whichever of the
-     *  fork's own real door directions actually points closest to where that child needs to go.
-     *
-     * <p>This is A place direction gets decided, not {@link #growTowardTarget}'s own mid-chain
-     * steering -- real, confirmed-live regression, 2026-11-12 (a 611-piece Tunnel, entrances
-     * scattered hundreds of cells off target): every ordinary connector/2-door room in this
-     * catalog is a straight pass-through, so once a chain leaves a fork in some direction, nothing
-     * downstream can ever turn it -- picking "whichever placement lands closest to the target" at
-     * every hop had no actual leverage, since all of them land in essentially the same direction
-     * regardless of which one is chosen.
-     *
-     * <p><b>This alone was still not enough -- a second real, confirmed-live bug, same day.</b>
-     * This function can only choose among whichever exits a SPECIFIC, already-placed fork happens
-     * to have; it has no say in which fork piece or rotation got placed in the first place, and
-     * that choice was still plain first-match (see {@code tryPlace}), with zero bearing awareness.
-     * A fork offering only east/west exits could get placed even when both children actually
-     * needed north/south -- confirmed against the real, live {@code exit_bindings} data (not a
-     * guess): role 3 and role 4 are due north/south of each other in the real world, but landed
-     * due east/west of each other in the generated Tunnel, a full 90-degree miss, because the
-     * fork placed between them simply never had a north or south exit to offer. See
-     * {@link #bestForkPlacement}/{@link #bestFreeForkPlacement} for the actual fix -- evaluating
-     * every valid fork candidate's own resulting score via this method, not just trusting whatever
-     * the first one happens to offer.
-     *
-     * <p>Pure {@code double[]} math, no Minecraft types at all -- deliberately, so this (the actual
-     * decision at risk of getting direction wrong) is directly unit-testable with synthetic and
-     * real-world-derived vectors, without a live registry (see {@code OneOffGeneratorTest}).
-     * Brute-force over every ordered pair -- at most a 4-way fork's 4 choose 2 ordered pairs (12),
-     * trivially cheap. The returned score is a sum of two COSINE similarities (each in {@code
-     * [-1, 1]}, so the total is in {@code [-2, 2]}) rather than a raw dot product -- real review
-     * finding: a raw dot product's magnitude scales with how far away the target is, which made
-     * {@link #FORK_SCORE_TOLERANCE} (a fixed number) mean wildly different things depending on
-     * target distance; normalizing by each direction vector's own magnitude makes the score (and
-     * therefore the tolerance) consistent regardless of distance, without changing which index
-     * wins for any single call (dividing by a positive per-call constant never changes an argmax).
-     * @return indices into {@code availableDirections}, plus the resulting score; index {@code -1}
-     * (score {@link Double#NEGATIVE_INFINITY}) if fewer than 2 directions are available at all. */
-    static DirectionAssignment bestDirectionAssignment(List<double[]> availableDirections, double[] leftDirection, double[] rightDirection) {
-        if (availableDirections.size() < 2) {
-            return new DirectionAssignment(-1, -1, Double.NEGATIVE_INFINITY);
-        }
-        double leftMagnitude = Math.max(0.0001, magnitude(leftDirection));
-        double rightMagnitude = Math.max(0.0001, magnitude(rightDirection));
-        int bestLeft = 0;
-        int bestRight = 1;
-        double bestScore = Double.NEGATIVE_INFINITY;
-        for (int i = 0; i < availableDirections.size(); i++) {
-            for (int j = 0; j < availableDirections.size(); j++) {
-                if (i == j) {
-                    continue;
-                }
-                double score = dot(availableDirections.get(i), leftDirection) / leftMagnitude
-                        + dot(availableDirections.get(j), rightDirection) / rightMagnitude;
-                if (score > bestScore) {
-                    bestScore = score;
-                    bestLeft = i;
-                    bestRight = j;
-                }
-            }
-        }
-        return new DirectionAssignment(bestLeft, bestRight, bestScore);
-    }
-
-    private static double magnitude(double[] v) {
-        return Math.sqrt(v[0] * v[0] + v[1] * v[1]);
-    }
-
-    private static double dot(double[] a, double[] b) {
-        return a[0] * b[0] + a[1] * b[1];
-    }
-
-    /** How much worse (in {@link #bestDirectionAssignment}'s own score units) a fork candidate may
-     *  be than the single best one and still be eligible for random selection -- same
-     *  "evaluate everything, then break ties randomly" shape {@link #STEER_TOLERANCE}/{@link
-     *  #pickClosestAdvance} already use. Two real review findings fixed by this, together: (1) with
-     *  no tolerance at all, {@link #bestFreeForkPlacement} became a pure deterministic function of
-     *  its inputs, so every one of {@link #SHAPE_ATTEMPTS}' retries picked the IDENTICAL root fork
-     *  -- if its downstream growth collided and failed once, every retry failed the same way,
-     *  collapsing the retries' whole point. (2) rigid maximization also systematically favors
-     *  whichever saved fork room simply has the MOST exit points (more points means more candidate
-     *  pairs to maximize {@link #bestDirectionAssignment}'s score over, which can tie-or-beat a
-     *  piece with fewer points purely from having a larger search space), silently starving other
-     *  fork rooms from ever being picked -- the same "my room never gets selected" class of bug
-     *  {@code selectiontest} exists to catch elsewhere in this file. Random tie-breaking among
-     *  near-equally-good candidates addresses both without abandoning the real fix (still never
-     *  picks a candidate that's actually WORSE by more than this tolerance). In {@link
-     *  #bestDirectionAssignment}'s own normalized-cosine-similarity score units ({@code [-2, 2]}
-     *  total, not raw cell distances -- real review finding, a fixed tolerance against the OLD raw
-     *  dot-product score meant wildly different things depending on how far away the target was). */
-    private static final double FORK_SCORE_TOLERANCE = 0.5;
-
-    /** Every one of {@code candidate}'s own exit directions (its non-consumed points' facings, or
-     *  {@code {0, 0}} for a floor point), as a list ready for {@link #bestDirectionAssignment}. A
-     *  plain {@code 0} branch depth is correct for every real caller here -- both only ever score
-     *  fork-room candidates ({@code points().size() > 2}), which {@link #addFrontiers} always
-     *  resets to depth 0 regardless of the parent's own depth (real review finding: an earlier
-     *  draft threaded a {@code parentBranchDepth} parameter through this whole cluster of methods
-     *  that never actually changed the result). */
-    private static List<double[]> exitDirectionsOf(Placement candidate) {
-        List<Frontier> exits = new ArrayList<>();
-        addFrontiers(exits, candidate, 0);
-        List<double[]> directions = new ArrayList<>();
-        for (Frontier exit : exits) {
-            directions.add(facingDirectionVector(exit));
-        }
-        return directions;
-    }
-
-    /** A wall frontier's own real facing as a {@code (dx, dz)} vector, or {@code {0, 0}} for a
-     *  floor point with no facing to match -- shared by {@link #exitDirectionsOf} and {@link
-     *  #assignForkChildren} (real review finding: this was duplicated verbatim in both). */
-    private static double[] facingDirectionVector(Frontier frontier) {
-        return frontier.facing().map(d -> new double[]{d.getStepX(), d.getStepZ()}).orElse(new double[]{0, 0});
-    }
-
-    /** How well {@code candidate}'s own resulting exits could serve {@code leftTarget}/
-     *  {@code rightTarget} (direction computed from {@code candidate}'s OWN origin, which differs
-     *  per candidate) -- {@link Double#NEGATIVE_INFINITY} if it doesn't even offer 2 usable exits. */
-    private static double scoreForkCandidate(Placement candidate, int[] leftTarget, int[] rightTarget) {
-        List<double[]> exitDirections = exitDirectionsOf(candidate);
-        if (exitDirections.size() < 2) {
-            return Double.NEGATIVE_INFINITY;
-        }
-        double[] leftDirection = {leftTarget[0] - candidate.originForward(), leftTarget[1] - candidate.originLateral()};
-        double[] rightDirection = {rightTarget[0] - candidate.originForward(), rightTarget[1] - candidate.originLateral()};
-        return bestDirectionAssignment(exitDirections, leftDirection, rightDirection).score();
-    }
-
-    /** Picks which valid fork placement (piece + rotation) at {@code frontier} gives the two
-     *  children the best-aligned pair of exits to route through -- see {@link
-     *  #bestDirectionAssignment}'s own doc for the real, confirmed-live bug this fixes (a
-     *  first-match fork pick could offer exits in completely the wrong direction, with nothing
-     *  downstream able to correct it). Evaluates every valid candidate (via {@link
-     *  #candidatePlacementsAt}, not just the first) and randomly picks among whichever are within
-     *  {@link #FORK_SCORE_TOLERANCE} of the best -- see that constant's own doc for why a rigid
-     *  "always the single best" pick caused its own real problems.
-     *  @return {@code null} if no valid fork placement exists here at all (logged -- the real
-     *  equivalent of {@code tryPlace}'s own "no match" diagnostic, so a future dead-end here has a
-     *  log trail instead of needing another live-debugging round). */
-    private static Placement bestForkPlacement(Frontier frontier, List<WyrldPrintRecord> forkRooms, Map<LocalPos, Boolean> occupied,
-            int[] leftTarget, int[] rightTarget, RandomSource random) {
-        List<Placement> candidates = candidatePlacementsAt(frontier, forkRooms, occupied);
-        Placement best = pickBestForkCandidate(candidates, leftTarget, rightTarget, random);
-        if (best == null) {
-            com.github.cerealklla.tinywyrlds.TinyWyrldsMod.LOGGER.info(
-                    "bestForkPlacement: no usable fork candidate for frontier (wall={}, facing={}) among {} fork room(s)",
-                    frontier.wall(), frontier.facing(), forkRooms.size());
-        }
-        return best;
-    }
-
-    /** Same idea as {@link #bestForkPlacement}, for the tree's own root -- a free placement with no
-     *  entry frontier to satisfy, so every {@code (piece, rotation)} combination is a candidate,
-     *  not just whichever ones happen to match a given entry facing. Falls back to a plain random
-     *  pick (the old behavior) only if literally nothing offers 2 usable exits -- shouldn't happen
-     *  given {@code forkRooms}' own point-count filter, but never risk it. */
-    private static Placement bestFreeForkPlacement(List<WyrldPrintRecord> forkRooms, int[] leftTarget, int[] rightTarget, RandomSource random) {
-        List<Placement> candidates = new ArrayList<>();
-        for (WyrldPrintRecord record : forkRooms) {
-            for (Rotation rotation : ALL_ROTATIONS) {
-                candidates.add(new Placement(record, rotation, 0, 0, 0));
-            }
-        }
-        Placement best = pickBestForkCandidate(candidates, leftTarget, rightTarget, random);
-        return best != null ? best : new Placement(forkRooms.get(random.nextInt(forkRooms.size())), Rotation.NONE, 0, 0, 0);
-    }
-
-    /** Shared by {@link #bestForkPlacement}/{@link #bestFreeForkPlacement}: scores every candidate,
-     *  then picks randomly among whichever are within {@link #FORK_SCORE_TOLERANCE} of the best --
-     *  see that constant's own doc. Two passes, deliberately, same reasoning as {@link
-     *  #pickClosestAdvance}'s own doc (a single online pass that clears its tolerance set on every
-     *  improvement would drop earlier candidates that still qualify under the final best).
-     *  @return {@code null} if {@code candidates} is empty or none score at all. */
-    private static Placement pickBestForkCandidate(List<Placement> candidates, int[] leftTarget, int[] rightTarget, RandomSource random) {
-        double bestScore = Double.NEGATIVE_INFINITY;
-        for (Placement candidate : candidates) {
-            double score = scoreForkCandidate(candidate, leftTarget, rightTarget);
-            if (score > bestScore) {
-                bestScore = score;
-            }
-        }
-        if (bestScore == Double.NEGATIVE_INFINITY) {
-            return null;
-        }
-        List<Placement> best = new ArrayList<>();
-        for (Placement candidate : candidates) {
-            double score = scoreForkCandidate(candidate, leftTarget, rightTarget);
-            if (score >= bestScore - FORK_SCORE_TOLERANCE) {
-                best.add(candidate);
-            }
-        }
-        return best.get(random.nextInt(best.size()));
-    }
-
-    /** Wires {@link #bestDirectionAssignment} up to real {@link Frontier}s: picks which 2 of
-     *  {@code availableFrontiers} best match {@code leftTarget}/{@code rightTarget}'s own direction
-     *  from {@code (originForward, originLateral)} (the fork piece's own placement origin),
-     *  stashing every unused frontier into {@code leftoverFrontiers}. Both real call sites already
-     *  guard {@code availableFrontiers.size() >= 2} before calling this (real review finding --
-     *  an earlier draft had a random-pick fallback here for the "fewer than 2" case, which was
-     *  dead code given that existing guard, so it's not repeated here). */
-    private static Frontier[] assignForkChildren(List<Frontier> availableFrontiers, int originForward, int originLateral,
-            int[] leftTarget, int[] rightTarget, List<Frontier> leftoverFrontiers) {
-        double[] leftDirection = {leftTarget[0] - originForward, leftTarget[1] - originLateral};
-        double[] rightDirection = {rightTarget[0] - originForward, rightTarget[1] - originLateral};
-        List<double[]> availableDirections = new ArrayList<>();
-        for (Frontier candidate : availableFrontiers) {
-            availableDirections.add(facingDirectionVector(candidate));
-        }
-        DirectionAssignment assignment = bestDirectionAssignment(availableDirections, leftDirection, rightDirection);
-        for (int i = 0; i < availableFrontiers.size(); i++) {
-            if (i != assignment.leftIndex() && i != assignment.rightIndex()) {
-                leftoverFrontiers.add(availableFrontiers.get(i));
-            }
-        }
-        return new Frontier[]{availableFrontiers.get(assignment.leftIndex()), availableFrontiers.get(assignment.rightIndex())};
-    }
-
-    /**
-     * One attempt at a Tunnel layout whose exits sit relationally correct to each other --
-     * reworked top-to-bottom 2026-11-12, after two earlier designs (real-world-proportional branch
-     * length, then order-preserving traversal) each turned out not to be what the user actually
-     * wanted. The explicit, final spec: "walk order is irrelevant, what matters is the exits should
-     * be relationally correct to each other. Door A having Door B to the north east of it means in
-     * the tunnel Door A should have Door B to the north east too... scale is irrelevant... I just
-     * want the exit locations to make sense" -- and the concrete algorithm: "find the center of the
-     * cluster of door x,y's, then draw a straight line through those points from that center point;
-     * try to place an exit on that door proportionally to reality but it can slide as needed to fit
-     * the rooms selected."
-     *
-     * <p>Every node of {@code tree} (leaf or internal -- see {@link #targetLocalCoord}) gets a
-     * target local coordinate: its own real-world centroid's offset from the whole group's
-     * centroid, scaled down by a single uniform factor (never a rotation, so every pairwise
-     * real-world direction between doors survives exactly). The scale itself is arbitrary and
-     * never recalibrated to real block distances ({@link #TARGET_SPREAD_CELLS} is just "a
-     * reasonable local footprint," full stop) -- the point is relative position, not real-world
-     * distance fidelity.
-     *
-     * <p>Growth ({@link #growTowardTarget}) then walks {@code tree} top-down exactly like the two
-     * earlier designs did (a FORK at every merge node, an ordinary connector/2-door-room chain
-     * along every edge, the real ENTRANCE at every leaf) -- what's different is HOW each chain
-     * decides where to go: at every single hop, it looks at every valid piece/rotation available
-     * right now and picks whichever one's resulting frontier lands closest to that edge's own
-     * target coordinate, stopping once close enough (a piece's own footprint is already several
-     * cells wide, so exact coordinate equality was never realistic) or once a generous attempt
-     * budget runs out -- "it can slide as needed to fit the rooms selected" is exactly this: a
-     * soft goal steering every choice, never a hard requirement that can fail generation outright.
-     *
-     * <p>Deliberately bails out (returns {@code null}) rather than falling back to anything
-     * mid-attempt on any placement failure -- a half-finished shaped layout is worse than none at
-     * all, since {@link #planTunnelPlacements} already retries this whole method several times and
-     * falls back to the proven shape-blind algorithm if every attempt fails. Shape is a cosmetic
-     * improvement; a Tunnel failing to generate at all is never an acceptable price for it.
-     */
-    private static TunnelPlanResult tryShapedTunnelPlan(MergeNode tree, int entranceCount,
-            List<WyrldPrintRecord> connectors, List<WyrldPrintRecord> passThroughRooms, List<WyrldPrintRecord> forkRooms,
-            List<WyrldPrintRecord> endcapRooms, List<WyrldPrintRecord> entrances, RandomSource random) {
+    /** Converts a {@link ShapedTunnelPlanner} layout into this class's own plan shape, then runs the
+     *  same closing pass (endcap rooms onto every open stub where one fits) and door-sealing pass
+     *  every other Tunnel/dungeon path uses. */
+    private static TunnelPlanResult fromShapedPlan(ShapedTunnelPlanner.Result shaped, List<WyrldPrintRecord> endcapRooms) {
+        Map<ShapedTunnelPlanner.Placed, Placement> converted = new java.util.IdentityHashMap<>();
         List<Placement> placements = new ArrayList<>();
         Map<LocalPos, Boolean> occupied = new HashMap<>();
-        List<Frontier> leftoverFrontiers = new ArrayList<>();
-        Placement[] entranceByIndex = new Placement[entranceCount];
-        int[] roomsPlaced = {0};
-
-        double groupCentroidX = tree.centroidX();
-        double groupCentroidZ = tree.centroidZ();
-        double maxRadius = maxLeafRadius(tree, groupCentroidX, groupCentroidZ);
-        double scale = maxRadius <= 0 ? 1.0 : Math.min(1.0, TARGET_SPREAD_CELLS / maxRadius);
-
-        int[] leftTarget = targetLocalCoord(tree.left(), groupCentroidX, groupCentroidZ, scale);
-        int[] rightTarget = targetLocalCoord(tree.right(), groupCentroidX, groupCentroidZ, scale);
-        Placement rootFork = bestFreeForkPlacement(forkRooms, leftTarget, rightTarget, random);
-        placements.add(rootFork);
-        occupied.putAll(cellStates(rootFork));
-        roomsPlaced[0]++;
-        logPlacement(rootFork);
-        List<Frontier> rootForkFrontiers = new ArrayList<>();
-        addFrontiers(rootForkFrontiers, rootFork, 0);
-        if (rootForkFrontiers.size() < 2) {
-            return null; // the chosen fork piece doesn't actually have 2 usable points -- shouldn't happen given forkRooms' own filter, but never risk it.
+        for (ShapedTunnelPlanner.Placed p : shaped.placed()) {
+            Placement placement = new Placement(p.shape.record, p.shape.rotation, p.of, p.ol, p.oy,
+                    p.consumed == null ? null : p.consumed.src());
+            converted.put(p, placement);
+            placements.add(placement);
+            occupied.putAll(cellStates(placement));
         }
-
-        Frontier[] rootChildren = assignForkChildren(rootForkFrontiers, rootFork.originForward(), rootFork.originLateral(),
-                leftTarget, rightTarget, leftoverFrontiers);
-        boolean leftOk = growTowardTarget(tree.left(), rootChildren[0], leftTarget[0], leftTarget[1], groupCentroidX, groupCentroidZ, scale,
-                connectors, passThroughRooms, forkRooms, placements, occupied, entranceByIndex, entrances, leftoverFrontiers, roomsPlaced, random);
-        if (!leftOk) {
-            return null;
+        List<Placement> entranceAnchors = new ArrayList<>();
+        for (ShapedTunnelPlanner.Placed p : shaped.entranceByDoor()) {
+            entranceAnchors.add(converted.get(p));
         }
-        boolean rightOk = growTowardTarget(tree.right(), rootChildren[1], rightTarget[0], rightTarget[1], groupCentroidX, groupCentroidZ, scale,
-                connectors, passThroughRooms, forkRooms, placements, occupied, entranceByIndex, entrances, leftoverFrontiers, roomsPlaced, random);
-        if (!rightOk) {
-            return null;
+        List<Frontier> openStubs = new ArrayList<>();
+        for (ShapedTunnelPlanner.Open o : shaped.leftovers()) {
+            openStubs.add(new Frontier(o.f(), o.l(), o.y(), o.wall(), Optional.ofNullable(o.facing()), o.ownerType(), o.size(),
+                    converted.get(o.owner()), 0));
         }
-        for (Placement p : entranceByIndex) {
-            if (p == null) {
-                return null; // a leaf never actually got its real-world entrance placed -- shouldn't happen if growTowardTarget returned true for both sides, but never trust that silently.
-            }
-        }
-
-        // Same closing pass as the shape-blind algorithm: every leftover frontier (an oversized
-        // fork's unused extra point, or a defensive surplus) gets a 1-door endcap room, or is
-        // sealed as a plain door if none exists/fits.
+        RandomSource random = RandomSource.create();
         List<Frontier> unresolvedFrontiers = new ArrayList<>();
-        int closingBudget = Math.max(50, leftoverFrontiers.size() * 30);
-        int closingAttempts = 0;
-        while (!leftoverFrontiers.isEmpty() && closingAttempts < closingBudget) {
-            closingAttempts++;
-            Frontier frontier = leftoverFrontiers.remove(random.nextInt(leftoverFrontiers.size()));
+        for (Frontier frontier : openStubs) {
             Placement placed = endcapRooms.isEmpty() ? null : tryPlace(frontier, shuffled(endcapRooms, random), occupied, random);
             if (placed == null) {
                 unresolvedFrontiers.add(frontier);
@@ -1191,211 +770,9 @@ public final class OneOffGenerator {
             }
             placements.add(placed);
             occupied.putAll(cellStates(placed));
-            addFrontiers(leftoverFrontiers, placed, frontier.branchDepth());
         }
-
         Map<LocalPos, BlockState> doorSeals = sealUnresolvedFrontiers(unresolvedFrontiers, placements);
-        return new TunnelPlanResult(placements, List.of(entranceByIndex), doorSeals);
-    }
-
-    /** Grows exactly one edge of the shaped tree toward {@code (targetForward, targetLateral)} --
-     *  an ordinary (non-forking) chain of connectors/2-door rooms, each hop picked by whichever
-     *  valid placement lands closest to the target (see {@link #pickClosestAdvance}), terminating
-     *  in either the real ENTRANCE for {@code node} (a leaf) or a nested FORK continuing into both
-     *  of {@code node}'s own children (internal) -- see {@link #tryShapedTunnelPlan}'s own doc for
-     *  the full design. Deliberately never tries a fork or an endcap room mid-chain (only
-     *  connectors/2-door rooms) -- a fork may only ever appear exactly where the tree says one
-     *  belongs, or the whole point of this method (a layout that actually matches the tree's own
-     *  shape) is lost.
-     *  @return {@code false} on any placement failure -- the caller abandons this whole attempt. */
-    private static boolean growTowardTarget(MergeNode node, Frontier entryFrontier, int targetForward, int targetLateral,
-            double groupCentroidX, double groupCentroidZ, double scale,
-            List<WyrldPrintRecord> connectors, List<WyrldPrintRecord> passThroughRooms, List<WyrldPrintRecord> forkRooms,
-            List<Placement> placements, Map<LocalPos, Boolean> occupied, Placement[] entranceByIndex, List<WyrldPrintRecord> entrances,
-            List<Frontier> leftoverFrontiers, int[] roomsPlaced, RandomSource random) {
-        Frontier frontier = entryFrontier;
-        int attempts = 0;
-        while (attempts < MAX_STEER_ATTEMPTS && distanceToTarget(frontier, targetForward, targetLateral) > TARGET_STOP_THRESHOLD) {
-            attempts++;
-            // Same invariant the shape-blind algorithm enforces (see this class's own top-level
-            // doc): a connector never chains directly onto another connector, only onto a room's
-            // (or an anchor's) own frontier.
-            boolean frontierOwnedByConnector = frontier.ownerType() == WyrldPrintType.CONNECTOR;
-            List<Placement> candidates = new ArrayList<>();
-            if (!frontierOwnedByConnector) {
-                candidates.addAll(candidatePlacementsAt(frontier, connectors, occupied));
-            }
-            candidates.addAll(candidatePlacementsAt(frontier, passThroughRooms, occupied));
-            if (candidates.isEmpty()) {
-                return false;
-            }
-            SteerChoice choice = pickClosestAdvance(candidates, frontier.branchDepth(), targetForward, targetLateral, random);
-            Placement placed = choice.placement();
-            double currentDistance = distanceToTarget(frontier, targetForward, targetLateral);
-            double newDistance = choice.bestDistance();
-            if (newDistance >= 0 && newDistance >= currentDistance - 0.0001) {
-                // Nothing available actually gets closer -- every piece in this catalog's ordinary
-                // chain is a straight pass-through (see this method's own doc), so this means
-                // direction was already wrong back at the fork, and no amount of further mid-chain
-                // placement can fix that. Stop here (placing the leaf/fork at whatever frontier
-                // growth already reached) rather than adding pointless extra rooms or burning the
-                // rest of the attempt budget for no gain.
-                break;
-            }
-            placements.add(placed);
-            occupied.putAll(cellStates(placed));
-            logPlacement(placed);
-            if (placed.record().type() == WyrldPrintType.ROOM) {
-                roomsPlaced[0]++;
-            }
-            List<Frontier> next = new ArrayList<>();
-            addFrontiers(next, placed, frontier.branchDepth());
-            if (next.isEmpty()) {
-                return false; // picked a dead-end piece mid-chain -- connectors/2-door rooms should never do this, but never trust that silently.
-            }
-            frontier = next.get(0);
-            if (next.size() > 1) {
-                leftoverFrontiers.addAll(next.subList(1, next.size()));
-            }
-        }
-
-        if (node.isLeaf()) {
-            Placement entrancePlacement = tryPlace(frontier, shuffled(entrances, random), occupied, random);
-            if (entrancePlacement == null) {
-                return false;
-            }
-            placements.add(entrancePlacement);
-            occupied.putAll(cellStates(entrancePlacement));
-            logPlacement(entrancePlacement);
-            entranceByIndex[node.leafEntranceIndex()] = entrancePlacement;
-            return true;
-        }
-
-        int[] leftTarget = targetLocalCoord(node.left(), groupCentroidX, groupCentroidZ, scale);
-        int[] rightTarget = targetLocalCoord(node.right(), groupCentroidX, groupCentroidZ, scale);
-        Placement fork = bestForkPlacement(frontier, forkRooms, occupied, leftTarget, rightTarget, random);
-        if (fork == null) {
-            return false;
-        }
-        placements.add(fork);
-        occupied.putAll(cellStates(fork));
-        logPlacement(fork);
-        roomsPlaced[0]++;
-        List<Frontier> forkChildren = new ArrayList<>();
-        addFrontiers(forkChildren, fork, frontier.branchDepth());
-        if (forkChildren.size() < 2) {
-            return false;
-        }
-        Frontier[] assignedChildren = assignForkChildren(forkChildren, fork.originForward(), fork.originLateral(),
-                leftTarget, rightTarget, leftoverFrontiers);
-        boolean leftOk = growTowardTarget(node.left(), assignedChildren[0], leftTarget[0], leftTarget[1], groupCentroidX, groupCentroidZ, scale,
-                connectors, passThroughRooms, forkRooms, placements, occupied, entranceByIndex, entrances, leftoverFrontiers, roomsPlaced, random);
-        if (!leftOk) {
-            return false;
-        }
-        return growTowardTarget(node.right(), assignedChildren[1], rightTarget[0], rightTarget[1], groupCentroidX, groupCentroidZ, scale,
-                connectors, passThroughRooms, forkRooms, placements, occupied, entranceByIndex, entrances, leftoverFrontiers, roomsPlaced, random);
-    }
-
-    /** Every valid (non-colliding, correctly-facing) placement of any of {@code candidates} onto
-     *  {@code frontier}, across every point and every {@link Rotation} -- the same matching logic
-     *  {@link #tryPlace} uses, just collecting every success instead of returning the first, so
-     *  {@link #growTowardTarget} can pick whichever one actually advances toward its target rather
-     *  than an arbitrary one. A deliberate "copy and tweak" of {@code tryPlace}'s own geometry
-     *  (same precedent Settlemynts' {@code RoadwayPaver}/{@code HighwayPaver} already set) rather
-     *  than restructuring that proven, already-live method to share code with this one. */
-    private static List<Placement> candidatePlacementsAt(Frontier frontier, List<WyrldPrintRecord> candidates, Map<LocalPos, Boolean> occupied) {
-        List<Placement> results = new ArrayList<>();
-        for (WyrldPrintRecord candidate : candidates) {
-            for (WyrldPrintPoint point : candidate.points()) {
-                if (point.wall() != frontier.wall() || point.size() != frontier.size()) {
-                    continue;
-                }
-                for (Rotation rotation : ALL_ROTATIONS) {
-                    if (frontier.wall()) {
-                        if (point.facing().isEmpty() || frontier.facing().isEmpty()) {
-                            continue;
-                        }
-                        if (rotation.rotate(point.facing().get()) != frontier.facing().get().getOpposite()) {
-                            continue;
-                        }
-                    }
-                    int targetForward = frontier.worldForward();
-                    int targetLateral = frontier.worldLateral();
-                    if (frontier.wall()) {
-                        Direction outward = frontier.facing().get();
-                        targetForward += outward.getStepX();
-                        targetLateral += outward.getStepZ();
-                    }
-                    int[] rotatedFL = rotateForwardLateral(point.relForward(), point.relLateral(), rotation);
-                    int originForward = targetForward - rotatedFL[0];
-                    int originLateral = targetLateral - rotatedFL[1];
-                    int originY = frontier.worldY() - point.relY();
-                    Placement candidatePlacement = new Placement(candidate, rotation, originForward, originLateral, originY, point);
-                    if (findCollisions(candidatePlacement, occupied).isEmpty()) {
-                        results.add(candidatePlacement);
-                    }
-                }
-            }
-        }
-        return results;
-    }
-
-    /** @param placement the chosen candidate. @param bestDistance the TRUE best distance found
-     *  among every candidate -- not necessarily {@code placement}'s own distance, since ties within
-     *  {@link #STEER_TOLERANCE} are broken randomly (see {@link #pickClosestAdvance}'s own doc).
-     *  {@link #growTowardTarget}'s early-stop check needs this true best (real review finding: it
-     *  used to compare against the randomly-chosen candidate's own distance, which could abort a
-     *  branch even when a genuinely better placement existed this same hop, just not the one the
-     *  random tie-break happened to return). */
-    private record SteerChoice(Placement placement, double bestDistance) {
-    }
-
-    /** Among every valid {@code candidates} placement, picks whichever one's resulting new
-     *  frontier lands closest to {@code (targetForward, targetLateral)} -- ties (anything within
-     *  {@link #STEER_TOLERANCE} cells of the single best) are broken randomly, so growth still
-     *  reads as natural rather than a perfectly robotic beeline while generally advancing toward
-     *  the target. Two passes over {@code candidates}, deliberately -- a single online pass that
-     *  clears its own tolerance set every time a strictly better distance appears (real review
-     *  finding) permanently drops earlier candidates that would still qualify under the FINAL best,
-     *  since {@code candidatePlacementsAt} enumerates in fixed catalog/point/rotation order, never
-     *  shuffled -- that's a deterministic, repeated bias on every single growth step, not a rare
-     *  ordering fluke. */
-    private static SteerChoice pickClosestAdvance(List<Placement> candidates, int parentBranchDepth, int targetForward, int targetLateral, RandomSource random) {
-        double bestDistance = Double.MAX_VALUE;
-        for (Placement candidate : candidates) {
-            double distance = resultingDistance(candidate, parentBranchDepth, targetForward, targetLateral);
-            if (distance >= 0 && distance < bestDistance) {
-                bestDistance = distance;
-            }
-        }
-        List<Placement> best = new ArrayList<>();
-        for (Placement candidate : candidates) {
-            double distance = resultingDistance(candidate, parentBranchDepth, targetForward, targetLateral);
-            if (distance >= 0 && distance <= bestDistance + STEER_TOLERANCE) {
-                best.add(candidate);
-            }
-        }
-        if (best.isEmpty()) {
-            // every candidate was a dead end (should never happen, see resultingDistance's own
-            // doc) -- fall back to the first one, same as before, with its own real distance
-            // (there is no "true best" to report here, since nothing had a valid one).
-            Placement fallback = candidates.get(0);
-            return new SteerChoice(fallback, resultingDistance(fallback, parentBranchDepth, targetForward, targetLateral));
-        }
-        return new SteerChoice(best.get(random.nextInt(best.size())), bestDistance);
-    }
-
-    /** @return the resulting new frontier's distance to the target, or {@code -1} if {@code
-     *  candidate} is a dead end (should never happen among connector/passthrough-room candidates,
-     *  but never trust that silently). */
-    private static double resultingDistance(Placement candidate, int parentBranchDepth, int targetForward, int targetLateral) {
-        List<Frontier> next = new ArrayList<>();
-        addFrontiers(next, candidate, parentBranchDepth);
-        if (next.isEmpty()) {
-            return -1;
-        }
-        return distanceToTarget(next.get(0), targetForward, targetLateral);
+        return new TunnelPlanResult(placements, entranceAnchors, doorSeals);
     }
 
     /** Identical sealing logic to {@link #planPlacements}'s own door-sealing pass (see its doc for

@@ -1,0 +1,2612 @@
+{
+  "name": "TunnelEntranceA",
+  "author": "CyraelKilla",
+  "type": "entrance",
+  "forward_size": 10,
+  "lateral_size": 5,
+  "min_y": -1,
+  "max_y": 4,
+  "cells": [
+    {
+      "forward": 0,
+      "lateral": -2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -1,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "shape": "straight",
+          "half": "top",
+          "facing": "north"
+        },
+        "Name": "minecraft:stone_stairs"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Properties": {
+          "powered": "false",
+          "open": "false",
+          "hinge": "left",
+          "half": "lower",
+          "facing": "west"
+        },
+        "Name": "tinywyrlds:connector_point_wall_medium"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Properties": {
+          "powered": "false",
+          "open": "false",
+          "hinge": "left",
+          "half": "upper",
+          "facing": "west"
+        },
+        "Name": "tinywyrlds:connector_point_wall_medium"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 1,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "shape": "straight",
+          "half": "top",
+          "facing": "south"
+        },
+        "Name": "minecraft:stone_stairs"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -1,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "shape": "straight",
+          "half": "top",
+          "facing": "north"
+        },
+        "Name": "minecraft:stone_stairs"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 0,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 0,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 1,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "shape": "straight",
+          "half": "top",
+          "facing": "south"
+        },
+        "Name": "minecraft:stone_stairs"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -1,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "shape": "straight",
+          "half": "top",
+          "facing": "north"
+        },
+        "Name": "minecraft:stone_stairs"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": -1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 0,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 0,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 1,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "shape": "straight",
+          "half": "top",
+          "facing": "south"
+        },
+        "Name": "minecraft:stone_stairs"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 2,
+      "lateral": 2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -1,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "shape": "straight",
+          "half": "top",
+          "facing": "north"
+        },
+        "Name": "minecraft:stone_stairs"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": -1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 0,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 0,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 1,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "shape": "straight",
+          "half": "top",
+          "facing": "south"
+        },
+        "Name": "minecraft:stone_stairs"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 3,
+      "lateral": 2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -1,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "shape": "straight",
+          "half": "top",
+          "facing": "north"
+        },
+        "Name": "minecraft:stone_stairs"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": -1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 0,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "hanging": "true"
+        },
+        "Name": "minecraft:lantern"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 0,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 1,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "shape": "straight",
+          "half": "top",
+          "facing": "south"
+        },
+        "Name": "minecraft:stone_stairs"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 4,
+      "lateral": 2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -1,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "shape": "straight",
+          "half": "top",
+          "facing": "north"
+        },
+        "Name": "minecraft:stone_stairs"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": -1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 0,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 0,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 1,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "shape": "straight",
+          "half": "top",
+          "facing": "south"
+        },
+        "Name": "minecraft:stone_stairs"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 5,
+      "lateral": 2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -1,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "shape": "straight",
+          "half": "top",
+          "facing": "north"
+        },
+        "Name": "minecraft:stone_stairs"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": -1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 0,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 0,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 1,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "shape": "straight",
+          "half": "top",
+          "facing": "south"
+        },
+        "Name": "minecraft:stone_stairs"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 6,
+      "lateral": 2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": -2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": -2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": -2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": -2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": -2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": -2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Properties": {
+          "axis": "z"
+        },
+        "Name": "tinywyrlds:exit_portal"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Properties": {
+          "axis": "z"
+        },
+        "Name": "tinywyrlds:exit_portal"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Properties": {
+          "axis": "z"
+        },
+        "Name": "tinywyrlds:exit_portal"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": -1,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "shape": "straight",
+          "half": "top",
+          "facing": "north"
+        },
+        "Name": "minecraft:stone_stairs"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": -1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Properties": {
+          "axis": "z"
+        },
+        "Name": "tinywyrlds:exit_portal"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Properties": {
+          "axis": "z"
+        },
+        "Name": "tinywyrlds:exit_portal"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Properties": {
+          "axis": "z"
+        },
+        "Name": "tinywyrlds:exit_portal"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": 0,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": 0,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Properties": {
+          "axis": "z"
+        },
+        "Name": "tinywyrlds:exit_portal"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Properties": {
+          "axis": "z"
+        },
+        "Name": "tinywyrlds:exit_portal"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Properties": {
+          "axis": "z"
+        },
+        "Name": "tinywyrlds:exit_portal"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": 1,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "shape": "straight",
+          "half": "top",
+          "facing": "south"
+        },
+        "Name": "minecraft:stone_stairs"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": 1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": 2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": 2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": 2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": 2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": 2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 7,
+      "lateral": 2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": -2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": -2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": -2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": -2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": -2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": -2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": -1,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "shape": "straight",
+          "half": "top",
+          "facing": "north"
+        },
+        "Name": "minecraft:stone_stairs"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": -1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "facing": "west"
+        },
+        "Name": "minecraft:ladder"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "facing": "west"
+        },
+        "Name": "minecraft:ladder"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "facing": "west"
+        },
+        "Name": "minecraft:ladder"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": 0,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "facing": "west"
+        },
+        "Name": "minecraft:ladder"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": 0,
+      "y": 4,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "powered": "false",
+          "open": "false",
+          "half": "bottom",
+          "facing": "west"
+        },
+        "Name": "minecraft:oak_trapdoor"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": 1,
+      "y": 3,
+      "state": {
+        "Properties": {
+          "waterlogged": "false",
+          "shape": "straight",
+          "half": "top",
+          "facing": "south"
+        },
+        "Name": "minecraft:stone_stairs"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": 1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": 2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": 2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": 2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": 2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": 2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 8,
+      "lateral": 2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": -2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": -2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": -2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": -2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": -2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": -2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": -1,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": -1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": 0,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": 0,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": 1,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": 1,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": 2,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": 2,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": 2,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": 2,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": 2,
+      "y": 3,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 9,
+      "lateral": 2,
+      "y": 4,
+      "state": {
+        "Name": "minecraft:air"
+      }
+    }
+  ],
+  "points": [
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": 0,
+      "wall": true,
+      "size": "medium",
+      "facing": "west"
+    }
+  ],
+  "spawn_points": [
+    {
+      "forward": 5,
+      "lateral": 0,
+      "y": 0
+    }
+  ],
+  "saved_at": 1794440971507,
+  "tags": [
+    "WellLit",
+    "Natural",
+    "MobFree",
+    "Tunnel",
+    "CitySewer"
+  ]
+}

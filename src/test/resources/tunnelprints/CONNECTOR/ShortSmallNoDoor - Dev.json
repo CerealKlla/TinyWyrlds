@@ -1,0 +1,249 @@
+{
+  "name": "ShortSmallNoDoor",
+  "author": "Dev",
+  "type": "connector",
+  "forward_size": 2,
+  "lateral_size": 3,
+  "min_y": -1,
+  "max_y": 2,
+  "cells": [
+    {
+      "forward": 0,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Properties": {
+          "powered": "false",
+          "open": "true",
+          "hinge": "left",
+          "half": "lower",
+          "facing": "west"
+        },
+        "Name": "tinywyrlds:connector_point_wall_small"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Properties": {
+          "powered": "false",
+          "open": "true",
+          "hinge": "left",
+          "half": "upper",
+          "facing": "west"
+        },
+        "Name": "tinywyrlds:connector_point_wall_small"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 0,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": -1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 0,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 0,
+      "y": 0,
+      "state": {
+        "Properties": {
+          "powered": "false",
+          "open": "true",
+          "hinge": "left",
+          "half": "lower",
+          "facing": "east"
+        },
+        "Name": "tinywyrlds:connector_point_wall_small"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 0,
+      "y": 1,
+      "state": {
+        "Properties": {
+          "powered": "false",
+          "open": "true",
+          "hinge": "left",
+          "half": "upper",
+          "facing": "east"
+        },
+        "Name": "tinywyrlds:connector_point_wall_small"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 0,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 1,
+      "y": -1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 1,
+      "y": 0,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 1,
+      "y": 1,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    {
+      "forward": 1,
+      "lateral": 1,
+      "y": 2,
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    }
+  ],
+  "points": [
+    {
+      "forward": 0,
+      "lateral": 0,
+      "y": 0,
+      "wall": true,
+      "size": "small",
+      "facing": "west"
+    },
+    {
+      "forward": 1,
+      "lateral": 0,
+      "y": 0,
+      "wall": true,
+      "size": "small",
+      "facing": "east"
+    }
+  ]
+}
